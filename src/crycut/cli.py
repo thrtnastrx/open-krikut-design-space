@@ -9,6 +9,7 @@ from .arguments import ArgumentParser
 from .ui import command_hints, console, field_value, fields, heading, indented
 
 COMMANDS = {
+    "editor": "Open the local visual sticker editor",
     "setup": "Find a printer and save its connection settings",
     "status": "Show printer status and prints remaining",
     "new": "Create a project from a blank template or existing artwork",
@@ -68,6 +69,10 @@ def main(argv: list[str] | None = None) -> int:
         from .commands.projects import list_projects
 
         return list_projects(rest)
+    if command == "editor":
+        from .editor.server import main as run_editor
+
+        return run_editor(rest)
     if command == "new":
         from .commands.projects import new
 

@@ -19,3 +19,6 @@ logs/
 !/projects/tech-icons/
 !/projects/wordmarks/
 !/projects/hack-rich/
+
+# Local sticker editor projects and print logs.
+/editor-data/
