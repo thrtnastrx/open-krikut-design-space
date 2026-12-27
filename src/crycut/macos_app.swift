@@ -184,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var testBusy = false
     var testQuitAlerts: [JSON] = []
     var testQuitChoice = "cancel"
+    var testQuitRemember = false
 
     var resources: URL { Bundle.main.resourceURL! }
 
@@ -468,24 +469,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                     alert.addButton(withTitle: "Save and Quit")
                     alert.addButton(withTitle: "Keep Draft and Quit")
                     alert.addButton(withTitle: "Cancel")
+                    alert.showsSuppressionButton = true
+                    alert.suppressionButton?.title = "Always keep drafts automatically when closing"
                     let choice = self.runQuitAlert(alert)
                     if choice == .alertThirdButtonReturn {
                         NSApp.reply(toApplicationShouldTerminate: false)
                         return
                     }
+                    let remember = alert.suppressionButton?.state == .on
                     if choice == .alertFirstButtonReturn {
+                        self.terminationPending = true
                         self.webView!.callAsyncJavaScript(
                             "return await saveAllProjectTabs();", arguments: [:], in: nil, in: .page
                         ) { saved in
+                            self.terminationPending = false
                             if case .success(let ok) = saved, ok as? Bool == true {
-                                self.quitting = true
-                                NSApp.reply(toApplicationShouldTerminate: true)
+                                self.finishQuit(remember: remember)
                             } else {
                                 NSApp.reply(toApplicationShouldTerminate: false)
                             }
                         }
                         return
                     }
+                    self.finishQuit(remember: remember)
+                    return
                 }
                 self.quitting = true
                 NSApp.reply(toApplicationShouldTerminate: true)
@@ -496,6 +503,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             }
         }
         return .terminateLater
+    }
+
+    func finishQuit(remember: Bool) {
+        guard remember, let view = webView else {
+            quitting = true
+            NSApp.reply(toApplicationShouldTerminate: true)
+            return
+        }
+        terminationPending = true
+        view.callAsyncJavaScript(
+            "await saveEditorSetting('keepDraftsOnQuit', true); return true;",
+            arguments: [:], in: nil, in: .page
+        ) { [weak self] result in
+            guard let self = self else { return }
+            self.terminationPending = false
+            if case .success(let ok) = result, ok as? Bool == true {
+                self.quitting = true
+                NSApp.reply(toApplicationShouldTerminate: true)
+            } else {
+                self.showError("The automatic draft setting could not be saved. Your drafts are still preserved.")
+                NSApp.reply(toApplicationShouldTerminate: false)
+            }
+        }
     }
 
     func confirmQuitAfterDraftFailure(_ message: String) {
@@ -514,6 +544,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     func runQuitAlert(_ alert: NSAlert) -> NSApplication.ModalResponse {
         if let directory = testDirectory {
             let entry: JSON = ["title": alert.messageText, "message": alert.informativeText]
+            if alert.showsSuppressionButton && testQuitRemember {
+                alert.suppressionButton?.state = .on
+            }
             testQuitAlerts.append(entry)
             let url = URL(fileURLWithPath: directory).appendingPathComponent("quit-alerts.json")
             if let data = try? JSONSerialization.data(withJSONObject: testQuitAlerts) {
@@ -1165,8 +1198,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             respond(["cancelled": true])
         case "request-quit":
             testQuitChoice = command["choice"] as? String ?? "cancel"
+            testQuitRemember = command["remember"] as? Bool ?? false
+            let path = command["path"] as? String ?? "application"
             respond(["requested": true])
-            DispatchQueue.main.async { NSApp.terminate(nil) }
+            DispatchQueue.main.async {
+                switch path {
+                case "window-close":
+                    // The red close button and File > Close Window both use performClose.
+                    self.window.performClose(nil)
+                case "close-button":
+                    self.window.standardWindowButton(.closeButton)?.performClick(nil)
+                case "quit-menu", "close-menu":
+                    let title = path == "quit-menu" ? "Quit Open Krikut Design Space" : "Close Window"
+                    for top in NSApp.mainMenu?.items ?? [] {
+                        guard let menu = top.submenu,
+                              let index = menu.items.firstIndex(where: { $0.title == title }) else { continue }
+                        let entry = menu.items[index]
+                        if path == "close-menu" {
+                            // Hidden test windows cannot become key, so deliver the
+                            // menu action directly to the editor window.
+                            if let action = entry.action { NSApp.sendAction(action, to: self.window, from: entry) }
+                        } else {
+                            menu.performActionForItem(at: index)
+                        }
+                        return
+                    }
+                default:
+                    NSApp.terminate(nil)
+                }
+            }
         case "quit":
             respond(["quitting": true])
             quitting = true

@@ -329,3 +329,30 @@ dialog.library-dialog:has(.template-library) { width: min(1120px, 96vw); }
 @media (max-width: 760px) {
   .template-library .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.settings-closing { padding: 18px; border: 1px solid #a5cdc3; border-radius: 8px; background: #eaf4f1; }
+.settings-closing h4 { margin: 0 0 12px; font-size: 14px; }
+.settings-closing p { margin: 8px 0 0; line-height: 1.5; color: #46565c; }
+#dialog .settings-draft-check { gap: 10px !important; margin: 0; font-size: 15px; color: #20343b; }
+.settings-draft-check input { width: 20px; height: 20px; flex: none; }
+
+dialog.library-dialog:has(.box-corner) { width: min(1000px, 96vw); }
+.box-corner-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+@media (min-width: 761px) {
+  .box-corner-controls > label:nth-child(-n+2) { grid-column: span 2; }
+}
+.box-corner-controls > label { min-width: 0; }
+.box-corner-controls input, .box-corner-controls select { width: 100%; min-width: 0; box-sizing: border-box; }
+.box-corner-controls input[type=file] { font-size: 11px; }
+.box-corner-previews { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.box-corner-previews figure { margin: 0; min-width: 0; background: #e8ebed; border-radius: 7px; padding: 10px; }
+.box-corner-previews figcaption { font-weight: 600; margin-bottom: 4px; text-align: center; }
+.box-corner-previews canvas { display: block; width: 100%; height: auto; max-height: 43vh; object-fit: contain; }
+.box-corner-extra { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+#dialog .box-corner-extra label { margin: 0; }
+.box-corner-hint { margin: 8px 0 0; }
+.box-corner .dialog-error:empty { display: none; }
+@media (max-width: 760px) {
+  .box-corner-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .box-corner-previews { grid-template-columns: 1fr; }
+}

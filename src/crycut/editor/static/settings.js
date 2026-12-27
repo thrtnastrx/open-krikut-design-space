@@ -4,6 +4,21 @@
 
 const settingsSections = [];
 let editorSettings = null;
+const pendingSettingsChanges = new Set();
+
+function changeEditorSettings(body) {
+  const request = api("/api/settings", body);
+  pendingSettingsChanges.add(request);
+  const done = () => pendingSettingsChanges.delete(request);
+  request.then(done, done);
+  return request;
+}
+
+async function waitForSettingsChanges() {
+  while (pendingSettingsChanges.size) {
+    await Promise.allSettled([...pendingSettingsChanges]);
+  }
+}
 
 function registerSettingsSection(id, title, render) {
   settingsSections.push({id, title, render});
@@ -26,10 +41,28 @@ function applyEditorSettings(value) {
 }
 
 async function saveEditorSetting(key, value) {
-  const result = await api("/api/settings", {action: "set", settings: {[key]: value}});
+  const result = await changeEditorSettings({action: "set", settings: {[key]: value}});
   applyEditorSettings(result.settings);
   return result.settings;
 }
+
+registerSettingsSection("general", "General", (context) => {
+  const enabled = !!context.value.keepDraftsOnQuit;
+  const input = el("input", {
+    type: "checkbox", id: "setting-keepDraftsOnQuit", checked: enabled,
+    "aria-describedby": "keep-drafts-description"
+  });
+  input.addEventListener("change", () =>
+    context.change({action: "set", settings: {keepDraftsOnQuit: input.checked}}));
+  return el("div", {class: "settings-closing"},
+    el("h4", {}, "When closing the app or window"),
+    el("label", {class: "check settings-check settings-draft-check"}, input,
+      el("strong", {}, "Automatically keep drafts when closing")),
+    el("p", {id: "keep-drafts-description"},
+      enabled
+        ? "On: all open projects are saved as drafts and the editor closes without asking. Your drafts reopen next time."
+        : "Off: the editor asks whether to save your projects or keep drafts before closing with unsaved changes."));
+});
 
 registerSettingsSection("image-repositories", "Image repositories", (context) => {
   const list = el("div", {class: "settings-list", id: "repository-list"});
@@ -120,8 +153,7 @@ registerSettingsSection("image-repositories", "Image repositories", (context) =>
 registerSettingsSection("editor", "Editor", (context) => {
   const controls = [
     ["snapToGrid", "Snap to grid"],
-    ["showCutOutlines", "Show cut outlines"],
-    ["keepDraftsOnQuit", "Automatically keep drafts when quitting"]
+    ["showCutOutlines", "Show cut outlines"]
   ].map(([key, label]) => {
     const input = el("input", {type: "checkbox", id: `setting-${key}`, checked: !!context.value[key]});
     input.addEventListener("change", () =>
@@ -132,6 +164,7 @@ registerSettingsSection("editor", "Editor", (context) => {
 });
 
 async function settingsDialog(initialSection = null) {
+  await waitForSettingsChanges();
   const initial = await api("/api/settings");
   let value = initial.settings;
   let active = settingsSections.some((s) => s.id === initialSection)
@@ -142,17 +175,23 @@ async function settingsDialog(initialSection = null) {
   const status = el("span", {class: "muted", role: "status", id: "settings-status"}, "Changes are saved automatically.");
   const root = el("div", {class: "settings-layout"}, nav,
     el("div", {class: "settings-main"}, error, content));
-  let busy = false;
+  let queue = Promise.resolve();
 
   const context = {
     value,
     builtins: initial.builtins,
-    async change(body) {
-      if (busy) return;
-      busy = true;
+    change(body) {
+      const next = queue.then(() => this.apply(body));
+      queue = next.catch(() => {});
+      pendingSettingsChanges.add(next);
+      const done = () => pendingSettingsChanges.delete(next);
+      next.then(done, done);
+      return next;
+    },
+    async apply(body) {
       error.textContent = "";
       try {
-        const result = await api("/api/settings", body);
+        const result = await changeEditorSettings(body);
         value = result.settings;
         context.value = value;
         applyEditorSettings(value);
@@ -164,8 +203,6 @@ async function settingsDialog(initialSection = null) {
           const input = $(`setting-${key}`);
           if (input) input.checked = !!value[key];
         }
-      } finally {
-        busy = false;
       }
     }
   };

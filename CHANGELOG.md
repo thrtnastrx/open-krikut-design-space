@@ -4,6 +4,16 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.16.0] - 2026-12-27
+
+### Added
+
+- Added a box corner sticker template that splits an image across three triangles or squares and previews the folded corner.
+
+### Changed
+
+- Settings now opens to a clearly visible option to automatically keep all open projects as drafts when closing the window or quitting.
+
 ## [0.15.0] - 2026-12-27
 
 ### Added

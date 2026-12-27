@@ -63,6 +63,7 @@ STATIC_FILES = {
     "/artwork-design.js": ("artwork-design.js", "text/javascript; charset=utf-8"),
     "/design-tools.js": ("design-tools.js", "text/javascript; charset=utf-8"),
     "/templates.js": ("templates.js", "text/javascript; charset=utf-8"),
+    "/box-corner.js": ("box-corner.js", "text/javascript; charset=utf-8"),
     "/free-images.js": ("free-images.js", "text/javascript; charset=utf-8"),
     "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),
     "/fonts.js": ("fonts.js", "text/javascript; charset=utf-8"),

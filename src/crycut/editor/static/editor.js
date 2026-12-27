@@ -1688,7 +1688,19 @@ document.addEventListener("keydown", (e) => {
 
 window.addEventListener("beforeunload", (e) => {
   if (!anyTabDirty()) return;
-  if (editorSettings && editorSettings.keepDraftsOnQuit &&
+  let keepDrafts = !!(editorSettings && editorSettings.keepDraftsOnQuit);
+  // Read the shared preference synchronously because the Mac app or another
+  // browser window may have changed it since this page loaded.
+  try {
+    const request = new XMLHttpRequest();
+    request.open("GET", "/api/settings", false);
+    request.setRequestHeader("X-Crycut-Token", token);
+    request.send();
+    if (request.status === 200) {
+      keepDrafts = JSON.parse(request.responseText).settings.keepDraftsOnQuit === true;
+    }
+  } catch (error) { /* Use the last known preference if the server is unavailable. */ }
+  if (keepDrafts &&
       tabsReady && !draftStorageBlocked && !retainedDraftTabs.length &&
       persistedSession === sessionSignature()) return;
   if (tabsReady && !draftStorageBlocked) persistDrafts().catch(() => {});

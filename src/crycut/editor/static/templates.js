@@ -225,6 +225,11 @@ async function templatesDialog() {
     });
   }
   const bundled = library.templates.map((t) => ({...t, key: t.id}));
+  entries.push({
+    key: "box-corner", name: "Box corner sticker", category: "Gifts", collection: "original",
+    search: "Box corner sticker Gifts cube 3D three faces triangles squares wrap Open Krikut originals",
+    boxCorner: true
+  });
   entries.push(...bundled.filter((t) => t.collection === "original"));
   for (const t of builtInTemplates) {
     const category = t.id === "label" ? "Kitchen & pantry" : t.category;
@@ -344,7 +349,9 @@ async function templatesDialog() {
       type: "button", class: "library-item", "data-template": entry.key,
       title: `${entry.name} — ${c.name}`,
       onclick: () => attempt(async () => {
-        if (entry.builtin) {
+        if (entry.boxCorner) {
+          boxCornerDialog();
+        } else if (entry.builtin) {
           editTemplate(entry.name, entry.builtin.build(photo));
         } else {
           const [t] = await fetchLibraryTemplates([entry.id]);
@@ -353,7 +360,7 @@ async function templatesDialog() {
           });
         }
       })
-    }, templateThumbnail(objects), el("span", {}, entry.name),
+    }, entry.boxCorner ? boxCornerThumbnail() : templateThumbnail(objects), el("span", {}, entry.name),
       el("small", {}, entry.category),
       el("small", {}, `${c.name}${c.license ? ` · ${c.license}` : ""}`));
   }
@@ -390,6 +397,9 @@ async function templatesDialog() {
     grid.replaceChildren(...visible.map((entry) => {
       try {
         if (entry.saved) return card(entry, []);
+        if (entry.boxCorner) {
+          return card(entry, []);
+        }
         if (entry.builtin) return card(entry, entry.builtin.build(photo));
         const t = templateLibraryData.get(entry.id);
         if (!t) return card(entry, [], failure || new Error("Missing template"));

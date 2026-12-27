@@ -401,10 +401,17 @@ async function prepareToQuit() {
   }
   let automatic = false;
   try {
+    await waitForSettingsChanges();
     const result = await api("/api/settings");
     automatic = result.settings.keepDraftsOnQuit === true;
   } catch (error) {
     // If the preference cannot be read, keep the normal confirmation.
+  }
+  if (persistedSession !== sessionSignature()) {
+    await persistDrafts();
+    if (persistedSession !== sessionSignature()) {
+      throw new Error("The projects changed while drafts were being saved. Try quitting again.");
+    }
   }
   if (tabImports || nativeBusy || tabBusy) {
     throw new Error("An import or project operation is still running. Wait for it to finish before quitting.");

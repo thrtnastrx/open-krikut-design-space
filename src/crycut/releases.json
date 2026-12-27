@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.16.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added a box corner sticker template that splits an image across three triangles or squares and previews the folded corner."
+      ],
+      "Changed": [
+        "Settings now opens to a clearly visible option to automatically keep all open projects as drafts when closing the window or quitting."
+      ]
+    }
+  },
+  {
     "version": "0.15.0",
     "date": "2026-12-27",
     "changes": {

@@ -121,8 +121,10 @@ Closing a tab with unsaved changes asks whether to save or discard those changes
 Closing a tab does not delete its saved project. All open tabs and their drafts
 are restored automatically the next time the editor starts.
 
-Enable **Settings → Editor → Automatically keep drafts when quitting** to quit
-without a confirmation popup. The Mac app skips confirmation only after it
+Enable **Settings → General → Automatically keep drafts when closing** to close
+the window or quit without a confirmation popup. You can also enable it with the
+checkbox in the Mac app's closing confirmation. Turn it off in Settings to show
+the confirmation again. The Mac app skips confirmation only after it
 successfully saves all drafts. If saving fails, it warns you. This option is off
 by default. The browser also skips its confirmation when this option is enabled
 and all current changes have already been stored as drafts.
@@ -172,11 +174,11 @@ the printer before starting another job.
 
 ## Templates
 
-**Templates** contains 570 editable templates that work offline and fit the 96 × 170 mm sheet with its default margins. Search by name or content, choose a category, or filter by collection. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later; saved templates appear under **My templates**.
+**Templates** contains 571 editable templates that work offline and fit the 96 × 170 mm sheet with its default margins. Search by name or content, choose a category, or filter by collection. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later; saved templates appear under **My templates**.
 
 | Collection | Templates | License |
 | --- | ---: | --- |
-| Open Krikut originals | 35 | Unlicense |
+| Open Krikut originals | 36 | Unlicense |
 | [niimai](https://github.com/theanam/niimai) | 275 | MIT |
 | [Free Pantry Label Kit](https://github.com/OpenCode-Projects-AtlasRearden8/free-pantry-label-kit) | 97 | MIT |
 | [Thank Finch](https://github.com/matpitts13/thankfinch) | 10 | MIT |
@@ -191,6 +193,10 @@ the printer before starting another job.
 | Classic templates | 6 | Unlicense |
 
 Choose **Licenses** in the Templates dialog to read the source and license notices. The same notices are included in `src/crycut/editor/template_data/LICENSES.txt`.
+
+### Box corner sticker
+
+Open **Templates → Box corner sticker** and upload an image or choose one already on the sheet. The editor divides the image into three triangles or squares that meet at the center. Set the length along each box edge and adjust the image's position and zoom. The folded preview shows how the pieces line up when attached to the top, left, and right faces of a box corner. Choose **Connected net for folding** to join two of the edges before folding. To cut exactly along the artwork, set the sheet's cut border to 0.
 
 ## Free images
 
@@ -225,7 +231,7 @@ In **Image repositories**, remove repositories, restore built-in ones, or add:
 
 Relative image addresses are resolved against the catalog address. `thumbnail`, `creator`, `tags`, `license`, `licenseUrl`, and `sourceUrl` are optional. Removing a repository leaves its original files and any images already added to projects unchanged.
 
-The **Editor** section stores the snapping, cut-outline, and automatic draft preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
+The **General** section stores the automatic draft preference for closing the editor. The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
 
 ## Version
 
