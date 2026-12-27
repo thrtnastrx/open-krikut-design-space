@@ -226,7 +226,7 @@ def test_main_help_is_consistent(args, capsys):
     assert cli.main(args) == 0
     output = capsys.readouterr()
     assert "StickerPix — print and cut from Linux" in output.out
-    assert "Usage: uv run crycut" in output.out
+    assert "Usage: uv run open-krikut" in output.out
     assert not output.err
 
 
@@ -391,5 +391,5 @@ def test_status_without_configuration_suggests_setup(tmp_path, monkeypatch, caps
     monkeypatch.setattr(status, "resolve_rfcomm_channel", connect)
     monkeypatch.setattr(status, "PRINTER_CONFIG", tmp_path / "missing.json")
     assert status.main([]) == 1
-    assert "crycut setup" in capsys.readouterr().err
+    assert "open-krikut setup" in capsys.readouterr().err
     connect.assert_not_called()

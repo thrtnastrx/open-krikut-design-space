@@ -217,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func startCompanion() {
-        window = makeWindow(width: 800, height: 600, title: "crycut — Import image")
+        window = makeWindow(width: 800, height: 600, title: "Open Krikut Design Space — Import image")
         let label = NSTextField(wrappingLabelWithString: "Choose an image to add to your sticker sheet.")
         label.alignment = .center
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelNative))
@@ -260,10 +260,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func startEditor() {
-        window = makeWindow(width: 1360, height: 880, title: "crycut — Sticker Editor")
+        window = makeWindow(width: 1360, height: 880, title: "Open Krikut Design Space")
         window.minSize = NSSize(width: 760, height: 560)
         if testDirectory == nil { window.setFrameAutosaveName("crycutEditor") }
-        let loading = NSTextField(labelWithString: "Starting crycut…")
+        let loading = NSTextField(labelWithString: "Starting Open Krikut Design Space…")
         loading.alignment = .center
         window.contentView = loading
         window.makeKeyAndOrderFront(nil)
@@ -385,7 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             try? message.write(to: url, atomically: true, encoding: .utf8)
         } else {
             let alert = NSAlert()
-            alert.messageText = "crycut could not continue"
+            alert.messageText = "Open Krikut Design Space could not continue"
             alert.informativeText = message
             alert.runModal()
         }
@@ -460,7 +460,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 if info["dirty"] as? Bool == true {
                     let alert = NSAlert()
                     alert.messageText = "Quit with unsaved changes?"
-                    alert.informativeText = "Your draft will be available to restore the next time you open crycut."
+                    alert.informativeText = "Your draft will be available to restore the next time you open Open Krikut Design Space."
                     alert.addButton(withTitle: "Save and Quit")
                     alert.addButton(withTitle: "Keep Draft and Quit")
                     alert.addButton(withTitle: "Cancel")
@@ -533,8 +533,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func buildMenus() {
         let main = NSMenu()
-        let app = addMenu("crycut", to: main)
-        item(app, "About crycut", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        let app = addMenu("Open Krikut Design Space", to: main)
+        item(app, "About Open Krikut Design Space", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         app.addItem(.separator())
         let services = NSMenu(title: "Services")
         let serviceItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
@@ -542,8 +542,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         app.addItem(serviceItem)
         NSApp.servicesMenu = services
         app.addItem(.separator())
-        item(app, "Hide crycut", #selector(NSApplication.hide(_:)), "h")
-        item(app, "Quit crycut", #selector(NSApplication.terminate(_:)), "q")
+        item(app, "Hide Open Krikut Design Space", #selector(NSApplication.hide(_:)), "h")
+        item(app, "Quit Open Krikut Design Space", #selector(NSApplication.terminate(_:)), "q")
 
         let file = addMenu("File", to: main)
         command(file, "New Project", "new", "n")
@@ -671,7 +671,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         ])
 
         if companionRequest != nil {
-            window.title = "crycut — Photos"
+            window.title = "Open Krikut Design Space — Photos"
             window.contentView = content
             window.setContentSize(size)
             window.contentMinSize = NSSize(width: 600, height: 450)
@@ -1002,7 +1002,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func showError(_ message: String) {
         let alert = NSAlert()
-        alert.messageText = "crycut"
+        alert.messageText = "Open Krikut Design Space"
         alert.informativeText = message
         if let window = window, window.attachedSheet == nil {
             alert.beginSheetModal(for: window)

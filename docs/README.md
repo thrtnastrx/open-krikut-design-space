@@ -1,6 +1,6 @@
 # Documentation
 
-## Using crycut
+## Using Open Krikut Design Space
 
 - [Quick start](../README.md#quick-start): install, configure, and print a sheet.
 - [Bluetooth setup](BLUETOOTH.md): select a printer and troubleshoot connections.

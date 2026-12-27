@@ -98,8 +98,16 @@ def fields(rows: Iterable[tuple[str | Text, object]]) -> Padding:
 def field_value(label: str, value: object) -> Text:
     """Style meaningful values without treating names or firmware as numbers."""
     text = Text(str(value))
-    if text.plain.startswith("uv run crycut "):
-        text.stylize("command", 0, len("uv run crycut"))
+    command = next(
+        (
+            prefix
+            for prefix in ("uv run open-krikut", "uv run crycut")
+            if text.plain.startswith(prefix + " ")
+        ),
+        None,
+    )
+    if command is not None:
+        text.stylize("command", 0, len(command))
         text.highlight_regex(r"(?<!\S)--[a-z][a-z-]*", "option")
         text.highlight_regex(r"\b(?:NAME|JOB_ID|COMMAND)\b", "argument")
     elif label in {"Project", "Preview", "Edit", "Saved", "Log"}:

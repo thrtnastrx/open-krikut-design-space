@@ -1,4 +1,4 @@
-"""Build a standalone crycut application inside the project directory."""
+"""Build a standalone Open Krikut Design Space application inside the project directory."""
 
 import argparse
 import importlib.metadata
@@ -261,7 +261,9 @@ def create_icon(resources: Path) -> None:
 def build(destination: Path) -> None:
     """Build the complete application without installing it."""
     if sys.platform != "darwin":
-        raise ValueError("The crycut Mac app can only be built on macOS.")
+        raise ValueError(
+            "The Open Krikut Design Space Mac app can only be built on macOS."
+        )
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix=".crycut-build-", dir=destination.parent
@@ -326,8 +328,8 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT / "dist" / "crycut.app",
-        help="Application bundle to create (default: dist/crycut.app)",
+        default=ROOT / "dist" / "Open Krikut Design Space.app",
+        help="Application bundle to create (default: dist/Open Krikut Design Space.app)",
     )
     args = parser.parse_args()
     try:

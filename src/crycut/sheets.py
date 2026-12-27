@@ -47,7 +47,7 @@ class PrintSheet:
             source.read_bytes()
         ).hexdigest() != manifest.get("source_sha256"):
             raise StaleDesignError(
-                "Design changed; run crycut export for this project before printing"
+                "Design changed; run open-krikut export for this project before printing"
             )
         expected = json.loads(PLACEMENT_PROFILE.read_text())
         if manifest.get("profile") != expected["name"]:

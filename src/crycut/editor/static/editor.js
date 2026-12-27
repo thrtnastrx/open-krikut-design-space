@@ -80,7 +80,7 @@ async function api(path, body, binary = false) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("Cannot reach the local editor. Check that crycut editor is still running.");
+    throw new Error("Cannot reach the local editor. Check that Open Krikut Design Space is still running.");
   }
   if (response.status === 403) {
     // The local server may have restarted with a new session token.
@@ -473,7 +473,7 @@ function redo() {
 
 function updateSaveState() {
   $("save-state").textContent = dirty() ? "Unsaved changes" : savedName ? "Saved" : "New project";
-  document.title = `${dirty() ? "* " : ""}${doc.name} — crycut`;
+  document.title = `${dirty() ? "* " : ""}${doc.name} — Open Krikut Design Space`;
 }
 
 function sync() {

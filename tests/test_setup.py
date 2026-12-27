@@ -60,7 +60,9 @@ def test_single_printer_is_verified_and_saved(environment, capsys):
     client.handshake.assert_called_once()
     client.request.assert_not_called()  # No print submission.
     output = capsys.readouterr().out
-    assert FIRST.address in output and "Ready" in output and "crycut status" in output
+    assert (
+        FIRST.address in output and "Ready" in output and "open-krikut status" in output
+    )
 
 
 def test_known_address_skips_discovery(environment):

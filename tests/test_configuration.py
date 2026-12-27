@@ -43,7 +43,7 @@ def test_invalid_capacity_is_rejected(tmp_path, capacity):
 
 
 def test_missing_configuration_points_to_setup(tmp_path):
-    with pytest.raises(ValueError, match="crycut setup"):
+    with pytest.raises(ValueError, match="open-krikut setup"):
         load_printer(tmp_path / "missing.json")
 
 

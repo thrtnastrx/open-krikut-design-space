@@ -104,7 +104,7 @@ The [protocol reference](PROTOCOL.md), [calibration guide](CALIBRATION.md), and
 
 ## Hardware checks and reports
 
-Use `uv run crycut print NAME` to inspect an export. Only add `--send` when
+Use `uv run open-krikut print NAME` to inspect an export. Only add `--send` when
 intending to print (one sheet by default, or the requested `--copies`). If a
 submission or connection is interrupted,
 check the assigned job before resubmitting; stopping monitoring does not cancel

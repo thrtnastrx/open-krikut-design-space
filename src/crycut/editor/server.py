@@ -779,7 +779,7 @@ class EditorServer(ThreadingHTTPServer):
 def main(argv: list[str] | None = None) -> int:
     """Run the local sticker editor."""
     parser = ArgumentParser(
-        prog="crycut editor", description="Open the local offline sticker editor."
+        prog="open-krikut editor", description="Open the local offline sticker editor."
     )
     parser.add_argument(
         "--port", type=int, default=8788, help="Local port (default: 8788)"
@@ -802,7 +802,10 @@ def main(argv: list[str] | None = None) -> int:
         server = EditorServer(port, editor)
     except (ValueError, OSError) as error:
         parser.exit(1, f"Cannot start editor: {error}\n")
-    print(f"crycut editor: http://127.0.0.1:{server.server_address[1]}/", flush=True)
+    print(
+        f"Open Krikut Design Space: http://127.0.0.1:{server.server_address[1]}/",
+        flush=True,
+    )
     print("Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()

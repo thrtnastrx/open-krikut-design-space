@@ -4,9 +4,9 @@ Each project contains one editable design and its generated print files. Create
 one from the SVG template, a transparent PNG template, or existing artwork:
 
 ```bash
-uv run crycut new my-sheet
-uv run crycut new my-png-sheet --png
-uv run crycut new imported-sheet --from artwork.svg
+uv run open-krikut new my-sheet
+uv run open-krikut new my-png-sheet --png
+uv run open-krikut new imported-sheet --from artwork.svg
 ```
 
 Use an unused name starting with a letter or number, containing only ASCII
@@ -62,7 +62,7 @@ A fully opaque page is rejected because it provides no sticker silhouettes.
 ### SVG scope and known limitations
 
 SVG input is intended for simple, self-contained vector artwork like the
-`wordmarks` example. Crycut checks the canvas and generated cut geometry, but
+`wordmarks` example. Open Krikut Design Space checks the canvas and generated cut geometry, but
 does not validate every SVG feature or guarantee that arbitrary imported SVGs
 render faithfully.
 
@@ -89,15 +89,15 @@ the same automatic outline detection and border options.
 ## Borders and background
 
 ```bash
-uv run crycut export my-sheet --border 0
-uv run crycut export my-sheet --border 1.25
+uv run open-krikut export my-sheet --border 0
+uv run open-krikut export my-sheet --border 1.25
 ```
 
 `--border 0` follows the outer silhouette. A positive value expands the outline
 by that many design millimeters and prints a margin beneath the artwork.
 
 ```bash
-uv run crycut export my-sheet \
+uv run open-krikut export my-sheet \
   --border 1.25 \
   --border-color '#ffffff' \
   --background '#000000'
@@ -129,7 +129,7 @@ explicit flags override them. The editable design is preserved. To create a
 separate variation:
 
 ```bash
-uv run crycut export my-sheet --output projects/my-variation
+uv run open-krikut export my-sheet --output projects/my-variation
 ```
 
 An export contains:
@@ -148,8 +148,8 @@ connect to the printer. `export.json` stores the settings and checksums used
 to validate the generated files.
 
 ```bash
-uv run crycut projects
-uv run crycut print my-sheet
+uv run open-krikut projects
+uv run open-krikut print my-sheet
 ```
 
 These commands validate the saved export without printing. Open `preview.png`
@@ -161,8 +161,8 @@ shows as `Needs export` until its files are regenerated.
 Load sticker media and send the selected sheet explicitly:
 
 ```bash
-uv run crycut print my-sheet --send
-uv run crycut print my-sheet --copies 3 --send
+uv run open-krikut print my-sheet --send
+uv run open-krikut print my-sheet --copies 3 --send
 ```
 
 The sender checks source and output checksums, JPEG dimensions, the placement
@@ -209,9 +209,9 @@ Use an exported project to try the live display or capture screenshots without
 a printer:
 
 ```bash
-uv run crycut print my-sheet --simulate
-uv run crycut print my-sheet --simulate --speed 1
-uv run crycut print my-sheet --simulate --copies 3
+uv run open-krikut print my-sheet --simulate
+uv run open-krikut print my-sheet --simulate --speed 1
+uv run open-krikut print my-sheet --simulate --copies 3
 ```
 
 Playback defaults to 10× speed; `--speed 1` runs in real time. The simulation uses

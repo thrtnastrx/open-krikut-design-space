@@ -54,7 +54,7 @@ def _select(printers: list[DiscoveredPrinter]) -> DiscoveredPrinter:
 
 def main(argv: list[str] | None = None) -> int:
     """Discover or select a printer, verify it, and save the configuration."""
-    parser = ArgumentParser(prog="crycut setup", description=__doc__)
+    parser = ArgumentParser(prog="open-krikut setup", description=__doc__)
     parser.add_argument("--mac", help="Use a known address instead of scanning")
     parser.add_argument(
         "--timeout",
@@ -98,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                 printers = discover_printers(args.timeout)
             if not printers:
                 notice(
-                    "No StickerPix printers found.\n\nTurn on the printer and make it discoverable, then try again.\nIf you know its address: uv run crycut setup --mac ADDRESS\n",
+                    "No StickerPix printers found.\n\nTurn on the printer and make it discoverable, then try again.\nIf you know its address: uv run open-krikut setup --mac ADDRESS\n",
                     "warning",
                     out=out,
                 )
@@ -160,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         out.print()
         notice("Printer configured.", "success", out=out)
         out.print()
-        command_hints([("Check status", "uv run crycut status")], out=out)
+        command_hints([("Check status", "uv run open-krikut status")], out=out)
         out.print()
         return 0
     except (EOFError, KeyboardInterrupt):

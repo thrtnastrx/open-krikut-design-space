@@ -81,7 +81,7 @@ def display(status: JsonObject) -> str:
 def _show_status(status: JsonObject, out: Console) -> None:
     out.print(summary(status))
     out.print()
-    command_hints([("Details", "uv run crycut status --json")], out=out)
+    command_hints([("Details", "uv run open-krikut status --json")], out=out)
     out.print()
 
 
@@ -135,7 +135,7 @@ def reading_status(*, leading_blank: bool = True) -> AbstractContextManager[None
 
 def main(argv: list[str] | None = None) -> int:
     """Connect to the selected printer and display its status."""
-    parser = ArgumentParser(prog="crycut status", description=__doc__)
+    parser = ArgumentParser(prog="open-krikut status", description=__doc__)
     parser.add_argument("--json", action="store_true", help="Print structured status")
     parser.add_argument("--timeout", type=float, default=10, help="Timeout in seconds")
     parser.add_argument(

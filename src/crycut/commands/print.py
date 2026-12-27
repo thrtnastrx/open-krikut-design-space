@@ -33,7 +33,7 @@ from .logging import EventLog
 
 def _parse_args(argv: list[str] | None) -> Namespace:
     """Parse and validate print command options."""
-    parser = ArgumentParser(prog="crycut print", description=__doc__)
+    parser = ArgumentParser(prog="open-krikut print", description=__doc__)
     parser.add_argument(
         "job", nargs="?", help="Project name in projects/, or a project directory"
     )
@@ -105,7 +105,7 @@ def _parse_args(argv: list[str] | None) -> Namespace:
             "--json is for offline inspection; physical runs write JSONL logs automatically"
         )
     if not args.job:
-        parser.error("Select a project name/directory (see: crycut projects)")
+        parser.error("Select a project name/directory (see: open-krikut projects)")
     if any(
         v is not None and (not math.isfinite(v) or v <= 0)
         for v in (args.timeout, args.interval, args.max_wait)
@@ -159,7 +159,9 @@ def _show_preview(
         )
     out.print(fields(paths))
     out.print()
-    command = f"uv run crycut print {shlex.quote(command_argument(directory))} --send"
+    command = (
+        f"uv run open-krikut print {shlex.quote(command_argument(directory))} --send"
+    )
     if channel is not None:
         command += f" --channel {channel}"
     hints = [("Print", command if copies == 1 else f"{command} --copies {copies}")]

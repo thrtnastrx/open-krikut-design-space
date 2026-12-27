@@ -25,7 +25,7 @@ from ..ui import (
 def list_projects(argv: list[str]) -> int:
     """Validate local projects and display their export status."""
     parser = ArgumentParser(
-        prog="crycut projects",
+        prog="open-krikut projects",
         description="List projects, cut counts, and export status",
     )
     parser.add_argument("--directory", type=Path, default=ROOT / "projects")
@@ -43,8 +43,8 @@ def list_projects(argv: list[str]) -> int:
         out.print()
         command_hints(
             [
-                ("New (svg)", "uv run crycut new NAME"),
-                ("New (png)", "uv run crycut new NAME --png"),
+                ("New (svg)", "uv run open-krikut new NAME"),
+                ("New (png)", "uv run open-krikut new NAME --png"),
             ],
             out=out,
         )
@@ -80,10 +80,10 @@ def list_projects(argv: list[str]) -> int:
         out.print()
         command_hints(
             [
-                ("New (svg)", "uv run crycut new NAME"),
-                ("New (png)", "uv run crycut new NAME --png"),
-                ("Inspect", "uv run crycut print NAME"),
-                ("Export", "uv run crycut export NAME"),
+                ("New (svg)", "uv run open-krikut new NAME"),
+                ("New (png)", "uv run open-krikut new NAME --png"),
+                ("Inspect", "uv run open-krikut print NAME"),
+                ("Export", "uv run open-krikut export NAME"),
             ],
             out=out,
         )
@@ -94,7 +94,7 @@ def list_projects(argv: list[str]) -> int:
 def new(argv: list[str]) -> int:
     """Create a project from the requested artwork or template."""
     new_parser = ArgumentParser(
-        prog="crycut new",
+        prog="open-krikut new",
         description="Create a project from a blank template or existing artwork",
     )
     new_parser.add_argument("name")
@@ -124,6 +124,6 @@ def new(argv: list[str]) -> int:
             ]
         )
     )
-    command_hints([("Export", f"uv run crycut export {args.name}")], out=out)
+    command_hints([("Export", f"uv run open-krikut export {args.name}")], out=out)
     out.print()
     return 0

@@ -33,7 +33,9 @@ def test_command_help_uses_shared_theme(terminal, no_color, monkeypatch):
         monkeypatch.setenv("NO_COLOR", "1")
     else:
         monkeypatch.delenv("NO_COLOR", raising=False)
-    parser = ArgumentParser(prog="crycut status", description="Read printer status.")
+    parser = ArgumentParser(
+        prog="open-krikut status", description="Read printer status."
+    )
     parser.add_argument("--timeout", help="Timeout in seconds")
     stream = Terminal() if terminal else io.StringIO()
     parser.print_help(file=stream)
@@ -42,7 +44,7 @@ def test_command_help_uses_shared_theme(terminal, no_color, monkeypatch):
     assert "--timeout TIMEOUT" in visible(output)
     assert "Timeout in seconds" in visible(output)
     if terminal and not no_color:
-        assert "\x1b[36mcrycut status\x1b[0m" in output
+        assert "\x1b[36mopen-krikut status\x1b[0m" in output
         assert "\x1b[33m--timeout\x1b[0m" in output
         assert "\x1b[1;35mTIMEOUT\x1b[0m" in output
         assert re.search(r"\x1b\[32m\s*Timeout in seconds", output)
@@ -116,14 +118,14 @@ def test_numeric_fields_and_commands_have_selective_accents(monkeypatch):
                 ("Cuts", "28 outlines"),
                 ("Estimate", "~3:44 per sheet"),
                 ("Firmware", "1.0.31_0033"),
-                ("Print", "uv run crycut print wordmarks --send"),
+                ("Print", "uv run open-krikut print wordmarks --send"),
             ]
         )
     )
     output = stream.getvalue()
     assert "\x1b[1;35m28\x1b[0m outlines" in output
     assert "\x1b[1;35m3:44\x1b[0m per sheet" in output
-    assert "\x1b[36muv run crycut\x1b[0m" in output
+    assert "\x1b[36muv run open-krikut\x1b[0m" in output
     assert "\x1b[33m--send\x1b[0m" in output
     assert "\x1b[1;35m1.0.31" not in output
 
@@ -141,7 +143,7 @@ def test_preview_hints_are_aligned_commands_and_preserve_requested_copies(
         args.extend(["--channel", str(channel)])
     assert printer.main(args) == 0
     output = capsys.readouterr().out
-    command = "uv run crycut print wordmarks --send"
+    command = "uv run open-krikut print wordmarks --send"
     if channel is not None:
         command += f" --channel {channel}"
     if copies != 1:
@@ -202,7 +204,7 @@ def test_redirected_messages_stay_plain_and_commands_are_not_split(monkeypatch):
     stream = io.StringIO()
     out = console(stream)
     out.width = 40
-    command = "uv run crycut setup --mac AA:BB:CC:DD:EE:FF"
+    command = "uv run open-krikut setup --mac AA:BB:CC:DD:EE:FF"
     notice("If you know the printer's address: " + command, "warning", out=out)
     assert command in stream.getvalue()
     assert "\x1b" not in stream.getvalue()

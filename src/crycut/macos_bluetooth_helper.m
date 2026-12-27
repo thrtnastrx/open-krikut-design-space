@@ -303,6 +303,6 @@ int main(int argc, const char *argv[]) {
                 return fail(@"Invalid Bluetooth address or RFCOMM channel.", 2);
             return connectDevice(device, channel);
         }
-        return fail(@"Invalid crycut Bluetooth helper arguments.", 2);
+        return fail(@"Invalid Open Krikut Design Space Bluetooth helper arguments.", 2);
     }
 }

@@ -85,7 +85,7 @@ def test_create_export_print_with_a_working_directory_name_collision(
         'viewBox="0 0 96 170"><rect x="10" y="10" width="10" height="10"/></svg>'
     )
     assert cli.main(["new", "config", "--from", str(source)]) == 0
-    assert "crycut export config" in capsys.readouterr().out
+    assert "open-krikut export config" in capsys.readouterr().out
     assert cli.main(["export", "config"]) == 0
     output = capsys.readouterr().out
     project = tmp_path / "projects/config"
@@ -95,7 +95,7 @@ def test_create_export_print_with_a_working_directory_name_collision(
     assert shlex.split(inspect.split(":", 1)[1]) == [
         "uv",
         "run",
-        "crycut",
+        "open-krikut",
         "print",
         "config",
     ]

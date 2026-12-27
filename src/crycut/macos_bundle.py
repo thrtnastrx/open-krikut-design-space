@@ -37,17 +37,19 @@ def run(command: list[str], timeout: int = 300) -> str:
 def compile_app(app: Path) -> None:
     """Create and compile a macOS application bundle."""
     if sys.platform != "darwin":
-        raise ValueError("The crycut Mac app can only be built on macOS.")
+        raise ValueError(
+            "The Open Krikut Design Space Mac app can only be built on macOS."
+        )
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True, exist_ok=True)
     (contents / "Resources").mkdir(parents=True, exist_ok=True)
     info: dict[str, Any] = {
         "CFBundleDevelopmentRegion": "en",
-        "CFBundleDisplayName": "crycut",
+        "CFBundleDisplayName": "Open Krikut Design Space",
         "CFBundleExecutable": "crycut",
         "CFBundleIdentifier": "org.crycut.editor",
         "CFBundleInfoDictionaryVersion": "6.0",
-        "CFBundleName": "crycut",
+        "CFBundleName": "Open Krikut Design Space",
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": "0.1.0",
         "CFBundleVersion": "1",
@@ -58,10 +60,10 @@ def compile_app(app: Path) -> None:
         "NSPrincipalClass": "NSApplication",
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
         "NSBluetoothAlwaysUsageDescription": (
-            "crycut uses Bluetooth to connect to your StickerPix printer."
+            "Open Krikut Design Space uses Bluetooth to connect to your StickerPix printer."
         ),
         "NSBluetoothPeripheralUsageDescription": (
-            "crycut uses Bluetooth to connect to your StickerPix printer."
+            "Open Krikut Design Space uses Bluetooth to connect to your StickerPix printer."
         ),
     }
     with (contents / "Info.plist").open("wb") as stream:
@@ -99,7 +101,7 @@ def companion() -> Path:
     digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
     from .paths import ROOT
 
-    local = ROOT / "dist" / "crycut.app"
+    local = ROOT / "dist" / "Open Krikut Design Space.app"
     try:
         with (local / "Contents" / "Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
@@ -115,14 +117,14 @@ def companion() -> Path:
 
     cache = Path.home() / "Library" / "Caches" / "crycut"
     directory = cache / f"mac-app-{digest}"
-    app = directory / "crycut.app"
+    app = directory / "Open Krikut Design Space.app"
     executable = app / "Contents" / "MacOS" / "crycut"
     with _LOCK:
         if executable.is_file():
             return executable
         cache.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="build-app-", dir=cache) as temporary:
-            built = Path(temporary) / "crycut.app"
+            built = Path(temporary) / "Open Krikut Design Space.app"
             compile_app(built)
             sign(built)
             directory.mkdir(parents=True, exist_ok=True)
@@ -195,10 +197,12 @@ def replace_app(built: Path, destination: Path) -> None:
                 identifier = plistlib.load(stream).get("CFBundleIdentifier")
         except (OSError, plistlib.InvalidFileException) as error:
             raise ValueError(
-                f"Cannot replace {destination}: it is not a crycut app."
+                f"Cannot replace {destination}: it is not an Open Krikut Design Space app."
             ) from error
         if identifier != "org.crycut.editor":
-            raise ValueError(f"Cannot replace {destination}: it is not a crycut app.")
+            raise ValueError(
+                f"Cannot replace {destination}: it is not an Open Krikut Design Space app."
+            )
         if backup.exists():
             raise ValueError(f"A previous build remains at {backup}.")
         destination.rename(backup)

@@ -22,11 +22,10 @@ button.primary:hover:not(:disabled) { background: #066b65; }
 button.danger { color: #a12626; }
 .wide { width: 100%; }
 .topbar {
-  min-height: 58px; padding: 10px 16px; display: flex; align-items: center;
+  flex-wrap: wrap; min-height: 58px; padding: 10px 16px; display: flex; align-items: center;
   gap: 18px; background: #20343b; color: #fff;
 }
-.brand { display: flex; align-items: center; gap: 7px; font-size: 21px; font-weight: 750; white-space: nowrap; }
-.brand small { font-size: 12px; font-weight: 400; color: #c5d4d6; margin-left: 3px; }
+.brand { display: flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 750; white-space: nowrap; }
 .logo { color: #8ce0c8; font-size: 25px; }
 .project-title { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; }
 #project-name {
@@ -130,13 +129,14 @@ dialog::backdrop { background: #10202788; }
 
 @media (max-width: 1000px) {
   main { grid-template-columns: 175px minmax(0, 1fr) 240px; }
-  .brand small, #save-state { display: none; }
+  #save-state { display: none; }
 }
 @media (max-width: 760px) {
   body { overflow: auto; }
   .topbar { flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .brand { font-size: 17px; white-space: normal; max-width: 100%; }
   .project-title { order: 3; flex-basis: 100%; }
-  .top-actions { margin-left: auto; }
+  .top-actions { margin-left: auto; flex-wrap: wrap; max-width: 100%; }
   main { display: flex; flex-direction: column; }
   .workspace { order: -1; height: calc((100vw - 44px) * 170 / 96 + 65px); flex: none; }
   .panel { overflow: visible; }

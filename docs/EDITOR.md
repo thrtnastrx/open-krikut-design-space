@@ -1,9 +1,9 @@
-# Sticker editor
+# Open Krikut Design Space
 
-Start the local editor from the crycut directory:
+Start the local editor from the project directory:
 
 ```bash
-uv run crycut editor
+uv run open-krikut editor
 ```
 
 Open `http://127.0.0.1:8788/` in a web browser. The editor uses only the existing
@@ -76,18 +76,18 @@ so they can also be opened on Linux.
 
 ## Mac app
 
-Build the standalone app from the crycut directory:
+Build the standalone app from the project directory:
 
 ```bash
 .venv/bin/python scripts/build_macos_app.py
-open dist/crycut.app
+open "dist/Open Krikut Design Space.app"
 ```
 
-The app is created at `dist/crycut.app` and includes Python, the editor's
+The app is created at `dist/Open Krikut Design Space.app` and includes Python, the editor's
 dependencies, and prebuilt native helpers. It is signed locally and is intended
 for this Mac. The build does not copy it to Applications.
 
-When the original crycut directory still exists, the app uses that directory's
+When the original project directory still exists, the app uses that directory's
 `editor-data/` and `config/printer.json`, sharing saved projects and printer
 settings with the browser editor. If the app is moved to another Mac without
 that directory, it stores its data in `~/Library/Application Support/crycut`.
@@ -97,7 +97,7 @@ The app keeps its own draft. To transfer an unsaved browser design, choose
 To run the app with separate data and physical printing disabled:
 
 ```bash
-open -n dist/crycut.app --args --data-dir /path/to/test-data --disable-printing
+open -n "dist/Open Krikut Design Space.app" --args --data-dir /path/to/test-data --disable-printing
 ```
 
 ## Saving and exporting

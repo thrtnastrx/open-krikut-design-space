@@ -8,11 +8,11 @@ compare a replacement implementation with the same inputs.
 | --- | --- | --- |
 | [placement.json](placement.json) | Measured edges, fitting method, residuals, and source checksum | Refit the pixel mapping and compare the resulting scale and offset. |
 | [timing.json](timing.json) | Selected job durations, outline counts, and progress readings | Compare timing estimates with printer-reported execution. |
-| [Regression fixtures](../../tests/fixtures/README.md) | Crycut exports, constructed upload packets, placement measurements, and earlier geometry | Reproduce the packet and export checks offline. |
+| [Regression fixtures](../../tests/fixtures/README.md) | Open Krikut Design Space exports, constructed upload packets, placement measurements, and earlier geometry | Reproduce the packet and export checks offline. |
 
 ## Provenance and limits
 
-The protocol fixtures use crycut-generated files and a mock test key for offline
+The protocol fixtures use Open Krikut Design Space-generated files and a mock test key for offline
 upload comparisons. Expected packets are constructed independently of the runtime encoder.
 The [fixture guide](../../tests/fixtures/README.md) documents their provenance,
 payloads, and mock metadata. Runtime connections negotiate a fresh key.

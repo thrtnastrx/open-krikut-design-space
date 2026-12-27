@@ -50,7 +50,7 @@ def export(
         destination = output / name
         if destination.exists() and destination.samefile(source):
             raise ValueError(
-                f"Generated {name} would overwrite the source; import it with crycut new NAME --from PATH or choose a separate --output directory"
+                f"Generated {name} would overwrite the source; import it with open-krikut new NAME --from PATH or choose a separate --output directory"
             )
     design_name = "design" + source.suffix.lower()
     for name in ("design.svg", "design.png"):

@@ -1,6 +1,6 @@
 # Bluetooth setup
 
-`crycut` talks to the StickerPix using **classic Bluetooth RFCOMM**, the serial
+Open Krikut Design Space talks to the StickerPix using **classic Bluetooth RFCOMM**, the serial
 port service provided by the printer. It does not use BLE/GATT.
 
 Reference printer: StickerPix model `CSTP401`, firmware `1.0.31_0033`.
@@ -21,8 +21,8 @@ Objective-C helper. The helper runs as a separate process and is cached in
 Turn on Bluetooth and pair the printer in System Settings if needed. Allow
 Bluetooth access for your terminal in System Settings > Privacy & Security >
 Bluetooth. Quit Cricut Design Space before connecting, because it can hold the
-printer's Bluetooth connection. Then run `uv run crycut setup` and
-`uv run crycut status`.
+printer's Bluetooth connection. Then run `uv run open-krikut setup` and
+`uv run open-krikut status`.
 
 ## Linux requirements
 
@@ -55,7 +55,7 @@ interpreter.
 Turn on the printer and the notebook's Bluetooth, then run:
 
 ```bash
-uv run crycut setup
+uv run open-krikut setup
 ```
 
 Setup uses `bluetoothctl` to scan for classic Bluetooth devices and include
@@ -72,7 +72,7 @@ terminal. A failed connection leaves the saved configuration unchanged.
 If you already know the address, skip scanning:
 
 ```bash
-uv run crycut setup --mac AA:BB:CC:DD:EE:FF
+uv run open-krikut setup --mac AA:BB:CC:DD:EE:FF
 ```
 
 Use `--timeout 20` for a longer scan. All printer commands use the single saved
@@ -103,7 +103,7 @@ in the [BlueZ reference](https://github.com/bluez/bluez/blob/master/doc/bluetoot
 After setup:
 
 ```bash
-uv run crycut status
+uv run open-krikut status
 ```
 
 Each status or print command connects and disconnects on its own. There is no
@@ -145,7 +145,7 @@ restart, previous job IDs may no longer be available.
 ## Progress and logs
 
 ```bash
-uv run crycut print my-sheet --send
+uv run open-krikut print my-sheet --send
 ```
 
 Printing monitors progress automatically. Ctrl+C and `--max-wait` stop

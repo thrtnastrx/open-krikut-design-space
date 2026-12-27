@@ -1,6 +1,6 @@
 # StickerPix printer protocol
 
-This reference describes crycut's implementation for the StickerPix `CSTP401`,
+This reference describes Open Krikut Design Space's implementation for the StickerPix `CSTP401`,
 firmware `1.0.31_0033`. It is an implementation reference rather than an
 official firmware specification. For everyday use, start with
 [Bluetooth setup](BLUETOOTH.md) and [sheet preparation](SHEET-WORKFLOW.md).
@@ -18,7 +18,7 @@ The printer exposes a classic Bluetooth Serial Port service:
 rather than assuming an endpoint.
 
 Bluetooth bonding/link encryption and application encryption are separate.
-BlueZ manages the Bluetooth connection; `crycut` implements the application
+BlueZ manages the Bluetooth connection; Open Krikut Design Space implements the application
 handshake below. No account token or cloud request is involved.
 
 RFCOMM endpoint numbers are distinct from the **application channel byte** inside
@@ -139,7 +139,7 @@ Normal status displays the hardware revision beside the model, such as
 version is displayed without its `+GVER:` prefix. Printer name and Bluetooth
 address remain visible; machine and component serial numbers are omitted.
 
-`crycut status --json` includes the normal status data plus serials, SKU, and
+`open-krikut status --json` includes the normal status data plus serials, SKU, and
 usage counters. Fields are grouped instead of using the earlier flat layout:
 
 | Group | Contents |
@@ -161,7 +161,7 @@ missing hardware revision and shows **Bluetooth FW: Unavailable** when needed.
 
 ### Readable status alerts
 
-`crycut status` displays **Alerts: None** for `:0:0`. The alert format is
+`open-krikut status` displays **Alerts: None** for `:0:0`. The alert format is
 `:warnings:error`: warnings can be comma-separated, and zero means no alert
 in that field. For example, `:8401:0` is a paper-near-blade warning and
 `:0:7203` is a cartridge-missing error.
@@ -251,7 +251,7 @@ The decoded response was:
 ```
 
 The owner confirmed using the 18 supplied photo sheets, matching
-`finished_5012`. Crycut submits sticker sheets with media size `5013`, so
+`finished_5012`. Open Krikut Design Space submits sticker sheets with media size `5013`, so
 `finished_5013` is the relevant completed sticker-sheet counter. The two
 media counts sum to `finished`: 18 + 20 = 38. This counts sheets, not the
 individual stickers or cut contours on each sheet.
@@ -263,7 +263,7 @@ values, not substitutes for `finished_5013`.
 
 A sheet count does not directly measure blade wear.
 
-`crycut status` queries `big-data` and displays `finished_5013` as **Sheets
+`open-krikut status` queries `big-data` and displays `finished_5013` as **Sheets
 printed**, below **Prints left**. This excludes photo sheets. A successful
 counter-object response that omits `finished_5013` is treated as zero. A failed
 query or invalid counter displays **Unavailable** without hiding the other
@@ -296,7 +296,7 @@ entries. The observed media settings are:
 
 Each nested entry includes its document name, file path, byte length, and those
 media settings. The printer returns a job ID before file upload begins.
-Crycut passes the requested copy count to both nested entries and uploads the
+Open Krikut Design Space passes the requested copy count to both nested entries and uploads the
 files once.
 
 Despite the request's entry order, the uploaded data is **PLT bytes followed by
@@ -306,7 +306,7 @@ Send on application channel 2, command `0x06`, payload type `0x02`, with the
 file-transfer flag and one-based sequence/fragment indices.
 
 The offline wordmark fixture transfers 2,132 PLT bytes and 633,446 JPEG bytes in
-713 fragments. Its JPEG is 1200 × 2100 pixels. Both files were exported by crycut
+713 fragments. Its JPEG is 1200 × 2100 pixels. Both files were exported by Open Krikut Design Space
 from the author's artwork; expected packets were constructed separately using
 a mock test key. Runtime jobs use the selected project's files and a freshly
 assigned job ID.
@@ -317,13 +317,13 @@ assigned job ID.
 job. The client also polls printer properties for the current stage.
 `printing-page-number` is the printer's current one-based copy number (`0`
 during initial preparation). The Android app uses it directly to advance its
-page display. Crycut resets the per-sheet estimate when this number increases.
+page display. Open Krikut Design Space resets the per-sheet estimate when this number increases.
 Single-copy captures show `0` becoming `1` before printing and remaining `1`
 through completion.
 
-Alert `8401` is presented as `Paper near blade`. While it is present, Crycut
+Alert `8401` is presented as `Paper near blade`. While it is present, Open Krikut Design Space
 hides the countdown and keeps polling the same job. The Android app also has
-an automatic clearance-monitoring path; Crycut does not send `resume-printer`.
+an automatic clearance-monitoring path; Open Krikut Design Space does not send `resume-printer`.
 Clearing the alert alone does not advance the copy counter or reset its timer.
 
 | Job state | Meaning |

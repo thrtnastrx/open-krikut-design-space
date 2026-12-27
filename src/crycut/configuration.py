@@ -21,7 +21,9 @@ def load_printer(path: Path) -> PrinterConfig:
     try:
         config = json.loads(path.read_text())
     except FileNotFoundError as error:
-        raise ValueError("No printer configured. Run uv run crycut setup.") from error
+        raise ValueError(
+            "No printer configured. Run uv run open-krikut setup."
+        ) from error
     if not isinstance(config, dict):
         raise ValueError("Printer configuration must be a JSON object")
     address = config.get("address")

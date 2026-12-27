@@ -21,7 +21,7 @@ from ..ui import busy, command_hints, console, fields, heading, notice
 
 def main(argv: list[str] | None = None) -> int:
     """Export a selected project with saved or overridden settings."""
-    parser = ArgumentParser(prog="crycut export", description=__doc__)
+    parser = ArgumentParser(prog="open-krikut export", description=__doc__)
     parser.add_argument(
         "design", help="Project name, project directory, or SVG/PNG path"
     )
@@ -101,7 +101,12 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     command_hints(
-        [("Inspect", f"uv run crycut print {shlex.quote(command_argument(output))}")],
+        [
+            (
+                "Inspect",
+                f"uv run open-krikut print {shlex.quote(command_argument(output))}",
+            )
+        ],
         out=out,
     )
     out.print()

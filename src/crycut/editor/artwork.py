@@ -322,7 +322,7 @@ def validate_project(value: Any) -> JsonObject:
         or value.get("format") != "crycut-editor"
         or value.get("version") != 1
     ):
-        raise ValueError("This is not a supported crycut editor project")
+        raise ValueError("This is not a supported Open Krikut Design Space project")
     project_name(value.get("name"))
     settings(value)
     number(value.get("spacing"), "Spacing", 0, 30)

@@ -23,14 +23,14 @@ def print_help() -> None:
     """Print the command overview."""
     arguments = {"new": "NAME", "export": "NAME", "print": "NAME"}
     out = console()
-    heading("crycut", out=out)
+    heading("Open Krikut Design Space", out=out)
     out.print(indented("StickerPix — print and cut from Linux"))
     out.print()
     repository = "https://github.com/vavkamil/crycut"
     out.print(indented(Text(repository, style=Style(color="cyan", link=repository))))
     out.print()
     usage = Text.assemble(
-        "Usage: ", field_value("Usage", "uv run crycut COMMAND [options]")
+        "Usage: ", field_value("Usage", "uv run open-krikut COMMAND [options]")
     )
     usage.highlight_regex(r"\[options\]", "option")
     out.print(indented(usage))
@@ -45,7 +45,7 @@ def print_help() -> None:
         rows.append((syntax, detail))
     out.print(fields(rows))
     out.print()
-    command_hints([("Help", "uv run crycut COMMAND --help")], out=out)
+    command_hints([("Help", "uv run open-krikut COMMAND --help")], out=out)
     out.print()
 
 
@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         argv = [*argv[1:], "--help"]
     if argv and argv[0] == "jobs":  # Compatibility with the previous entry point.
         argv[0] = "projects"
-    parser = ArgumentParser(prog="crycut", usage="%(prog)s COMMAND [options]")
+    parser = ArgumentParser(prog="open-krikut", usage="%(prog)s COMMAND [options]")
     if not argv or argv[0] in ("-h", "--help", "-help"):
         print_help()
         return 0

@@ -20,7 +20,7 @@ def test_empty_projects_directory_offers_creation(tmp_path, capsys):
     assert cli.main(["projects", "--directory", str(tmp_path)]) == 0
     output = capsys.readouterr().out
     assert "No projects yet" in output
-    assert "uv run crycut new NAME" in output
+    assert "uv run open-krikut new NAME" in output
     assert cli.main(["projects", "--directory", str(tmp_path), "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == []
 
