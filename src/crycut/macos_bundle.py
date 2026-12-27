@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import JsonObject
+from .version import VERSION
 
 SOURCE = Path(__file__).with_name("macos_app.swift")
 _LOCK = threading.Lock()
@@ -51,8 +52,8 @@ def compile_app(app: Path) -> None:
         "CFBundleInfoDictionaryVersion": "6.0",
         "CFBundleName": "Open Krikut Design Space",
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "0.1.0",
-        "CFBundleVersion": "1",
+        "CFBundleShortVersionString": VERSION,
+        "CFBundleVersion": VERSION,
         "CrycutSourceDigest": hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
         "LSMinimumSystemVersion": "14.0",
         "LSApplicationCategoryType": "public.app-category.graphics-design",

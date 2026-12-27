@@ -36,6 +36,7 @@ from ..sheets import MAX_COPIES, PrintSheet
 from ..simulation import PlaybackClock, simulate
 from ..status import describe_alerts, read_status
 from ..transport import Client, resolve_rfcomm_channel
+from ..version import VERSION, releases
 from . import macos_tools
 from .artwork import (
     data_url,
@@ -56,6 +57,7 @@ STATIC_FILES = {
     "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
     "/background.js": ("background.js", "text/javascript; charset=utf-8"),
     "/macos.js": ("macos.js", "text/javascript; charset=utf-8"),
+    "/version.js": ("version.js", "text/javascript; charset=utf-8"),
     "/editor.css": ("editor.css", "text/css; charset=utf-8"),
 }
 
@@ -595,6 +597,7 @@ class Handler(BaseHTTPRequestHandler):
             content = (STATIC / name).read_bytes()
             if path == "/":
                 content = content.replace(b"__CRYCUT_TOKEN__", editor.token.encode())
+                content = content.replace(b"__APP_VERSION__", VERSION.encode())
             self._send(200, content, mime)
             return
         if path == "/favicon.ico":
@@ -615,6 +618,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path == "/api/job":
             self._json(200, editor.job_status())
+        elif path == "/api/version":
+            self._json(200, {"version": VERSION, "releases": releases()})
         elif path == "/api/capabilities":
             self._json(200, {"macos": macos_tools.available()})
         elif path == "/api/fonts":

@@ -177,3 +177,5 @@ on preparing compatible print/cut data and communicating with the printer over
 Bluetooth.
 
 This is an independent project, not affiliated with or endorsed by Cricut.
+
+See the [changelog](CHANGELOG.md) for versions and changes.

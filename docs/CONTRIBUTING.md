@@ -115,3 +115,18 @@ expected and actual behavior, and relevant event lines. For geometry issues,
 include a small source design, export settings, profile name, and a photo or
 measurement of the result. Review shared files for device identifiers or
 private artwork. Keep new reference data minimal and document how it was obtained.
+
+## Versions and changelog
+
+Each distinct change requires a [Semantic Versioning](https://semver.org/) bump.
+Use a major version for incompatible changes, a minor version for new features,
+and a patch version for fixes:
+
+```bash
+.venv/bin/python scripts/bump_version.py minor "Add a new editing tool."
+.venv/bin/python scripts/bump_version.py patch "Fix an editing problem."
+```
+
+The script updates the application, package metadata, lock file, and
+[changelog](../CHANGELOG.md). The Mac build reads the same application version.
+Click the version number in either editor to read the changelog.

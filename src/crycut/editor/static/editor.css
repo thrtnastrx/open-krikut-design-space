@@ -186,3 +186,10 @@ dialog.background-dialog { width: min(1000px, 96vw); }
 .effect-sliders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .effect-sliders input { padding: 0; accent-color: #087f78; }
 #p-font { max-width: 100%; }
+
+.app-version { flex: none; font-size: 11px; padding: 2px 6px; color: #e5eeef; background: #2d454d; border-color: #496069; border-radius: 10px; }
+.app-version:hover { background: #39545d; }
+.changelog-release { border-bottom: 1px solid #d5dcde; padding: 8px 0 12px; }
+.changelog-release h3 { margin: 0 0 8px; font-size: 15px; }
+.changelog-release h4 { margin: 8px 0 4px; font-size: 12px; }
+.changelog-release ul { margin: 0; padding-left: 20px; }

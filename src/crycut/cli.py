@@ -7,6 +7,7 @@ from rich.text import Text
 
 from .arguments import ArgumentParser
 from .ui import command_hints, console, field_value, fields, heading, indented
+from .version import VERSION
 
 COMMANDS = {
     "editor": "Open the local visual sticker editor",
@@ -23,7 +24,7 @@ def print_help() -> None:
     """Print the command overview."""
     arguments = {"new": "NAME", "export": "NAME", "print": "NAME"}
     out = console()
-    heading("Open Krikut Design Space", out=out)
+    heading(f"Open Krikut Design Space {VERSION}", out=out)
     out.print(indented("StickerPix — print and cut from Linux"))
     out.print()
     repository = "https://github.com/vavkamil/crycut"

@@ -210,6 +210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         )
         w.owner = self
         w.title = title
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            w.subtitle = "Version \(version)"
+        }
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.center()

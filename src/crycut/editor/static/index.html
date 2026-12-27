@@ -9,10 +9,11 @@
   <script src="/editor.js" defer></script>
   <script src="/background.js" defer></script>
   <script src="/macos.js" defer></script>
+  <script src="/version.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true">✳</span> <span>Open Krikut Design Space</span></div>
+    <div class="brand"><span class="logo" aria-hidden="true">✳</span> <span>Open Krikut Design Space</span><button id="app-version" class="app-version" type="button" title="Version and changelog" aria-label="Version __APP_VERSION__, show changelog">v__APP_VERSION__</button></div>
     <div class="project-title">
       <input id="project-name" aria-label="Project name" maxlength="80" value="Untitled" spellcheck="false">
       <span id="save-state">New project</span>
