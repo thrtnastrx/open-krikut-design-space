@@ -173,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var completion: ((JSON) -> Void)?
     var sheet: NSWindow?
     var presentedController: NSViewController?
+    var photosController: NSViewController?
     var playgroundDelegate: AnyObject?
     var deviceWindow: EditorWindow?
     var deviceReceiver: DeviceReceiver?
@@ -646,9 +647,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         config.preferredAssetRepresentationMode = .compatible
         let picker = PHPickerViewController(configuration: config)
         picker.delegate = self
-        picker.preferredContentSize = NSSize(width: 760, height: 540)
-        presentedController = picker
-        hostController().presentAsSheet(picker)
+
+        // PHPicker does not use preferredContentSize when presented as a sheet.
+        // Give it an explicit window and keep its view pinned to that window.
+        let available = (window.screen ?? NSScreen.main)?.visibleFrame.size
+            ?? NSSize(width: 1100, height: 800)
+        let size = NSSize(
+            width: min(1000, max(600, available.width - 80)),
+            height: min(700, max(450, available.height - 120))
+        )
+        let container = NSViewController()
+        let content = NSView(frame: NSRect(origin: .zero, size: size))
+        container.view = content
+        container.addChild(picker)
+        let pickerView = picker.view
+        pickerView.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(pickerView)
+        NSLayoutConstraint.activate([
+            pickerView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            pickerView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            pickerView.topAnchor.constraint(equalTo: content.topAnchor),
+            pickerView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
+
+        if companionRequest != nil {
+            window.title = "crycut — Photos"
+            window.contentView = content
+            window.setContentSize(size)
+            window.contentMinSize = NSSize(width: 600, height: 450)
+            window.center()
+        } else {
+            let pickerWindow = makeWindow(width: size.width, height: size.height, title: "Photos")
+            pickerWindow.contentView = content
+            pickerWindow.setContentSize(size)
+            pickerWindow.contentMinSize = NSSize(width: 600, height: 450)
+            sheet = pickerWindow
+            window.beginSheet(pickerWindow)
+        }
+        photosController = container
+        content.layoutSubtreeIfNeeded()
     }
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
@@ -812,6 +849,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             controller.dismiss(controller)
         }
         presentedController = nil
+        if let controller = photosController {
+            for child in controller.children {
+                child.view.removeFromSuperview()
+                child.removeFromParent()
+            }
+            photosController = nil
+        }
+        if let w = sheet {
+            window.endSheet(w)
+            w.orderOut(nil)
+            sheet = nil
+        }
         playgroundDelegate = nil
         if let w = deviceWindow {
             window.endSheet(w)
@@ -1020,6 +1069,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 "deviceReceiver": valid != nil,
                 "playgroundAvailable": playground,
                 "presented": presentedController.map { String(describing: type(of: $0)) } ?? "",
+                "photosPicker": photosController?.children.first.map { picker -> JSON in
+                    let view = picker.view
+                    return [
+                        "width": view.frame.width,
+                        "height": view.frame.height,
+                        "windowWidth": view.window?.frame.width ?? 0,
+                        "windowHeight": view.window?.frame.height ?? 0,
+                        "subviews": view.subviews.map {
+                            ["type": String(describing: type(of: $0)),
+                             "width": $0.frame.width, "height": $0.frame.height] as JSON
+                        },
+                    ]
+                } ?? [:],
                 "serverPID": server?.processIdentifier ?? 0,
             ])
         case "device":
