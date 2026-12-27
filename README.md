@@ -16,14 +16,15 @@ runs locally; no Cricut account or Design Space is required.
 
 ## Quick start
 
-Requires Linux, Python 3.11+, `uv`, BlueZ (`bluetoothctl` and `sdptool`), and
-Inkscape for SVG rendering.
+Requires Linux or macOS, Python 3.11+, and `uv`, plus Inkscape for SVG rendering.
+Linux uses BlueZ (`bluetoothctl` and `sdptool`). macOS uses a separate native
+helper; see [macOS setup](docs/BLUETOOTH.md#macos).
 
 ```bash
 uv sync --locked
 ```
 
-The project uses `/usr/bin/python3` for Bluetooth socket support. `uv` installs
+On Linux, the project uses `/usr/bin/python3` for Bluetooth socket support. `uv` installs
 Python libraries and development tools into the local `.venv/`; it does not
 change system packages.
 
@@ -139,9 +140,10 @@ coverage options.
 ## Prerequisites
 
 - Reference printer: firmware `1.0.31_0033`, Bluetooth firmware `BR8051A01B_fW_260519_r7997`.
-- Linux with a Bluetooth adapter supporting classic Bluetooth.
-- System Python 3.11+ with Bluetooth socket support, and `uv`.
-- BlueZ, including `bluetoothctl` for setup and `sdptool` for connections.
+- Linux or macOS with a Bluetooth adapter supporting classic Bluetooth.
+- Python 3.11+ and `uv`. On Linux, use system Python with Bluetooth socket support.
+- On Linux, BlueZ, including `bluetoothctl` for setup and `sdptool` for connections.
+- On macOS, Apple Command Line Tools to build the native Bluetooth helper.
 - Inkscape for SVG rendering; PNG designs do not require it.
 
 See the [documentation index](docs/README.md) for setup, design, calibration,

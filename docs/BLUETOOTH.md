@@ -5,7 +5,26 @@ port service provided by the printer. It does not use BLE/GATT.
 
 Reference printer: StickerPix model `CSTP401`, firmware `1.0.31_0033`.
 
-## Requirements
+## macOS
+
+Install Python 3.11 or newer in the project environment:
+
+```bash
+uv sync --locked --python /opt/homebrew/bin/python3.12
+```
+
+You can use any Python 3.11+ interpreter. macOS requires Apple Command Line Tools
+(`xcode-select --install`) because the first Bluetooth operation builds a native
+Objective-C helper. The helper runs as a separate process and is cached in
+`~/Library/Caches/crycut/`.
+
+Turn on Bluetooth and pair the printer in System Settings if needed. Allow
+Bluetooth access for your terminal in System Settings > Privacy & Security >
+Bluetooth. Quit Cricut Design Space before connecting, because it can hold the
+printer's Bluetooth connection. Then run `uv run crycut setup` and
+`uv run crycut status`.
+
+## Linux requirements
 
 - A Linux Bluetooth adapter with classic Bluetooth support.
 - BlueZ with `bluetoothctl` and `sdptool`, installed through your distribution.

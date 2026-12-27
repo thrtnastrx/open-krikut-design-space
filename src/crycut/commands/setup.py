@@ -8,6 +8,7 @@ from contextlib import suppress
 
 from rich.text import Text
 
+from .. import macos_bluetooth
 from ..arguments import ArgumentParser
 from ..configuration import PrinterConfig, load_printer, save_printer
 from ..discovery import DiscoveredPrinter, discover_printers
@@ -68,7 +69,9 @@ def main(argv: list[str] | None = None) -> int:
         r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", args.mac
     ):
         parser.error("Use a Bluetooth address such as AA:BB:CC:DD:EE:FF")
-    if not all(hasattr(socket, name) for name in ("AF_BLUETOOTH", "BTPROTO_RFCOMM")):
+    if not macos_bluetooth.bluetooth_platform() and not all(
+        hasattr(socket, name) for name in ("AF_BLUETOOTH", "BTPROTO_RFCOMM")
+    ):
         parser.error("Run with /usr/bin/python3; this Python lacks Bluetooth support")
     out = console()
     heading("Printer setup", out=out)
@@ -127,8 +130,12 @@ def main(argv: list[str] | None = None) -> int:
         connecting = True
         with busy("Checking connection…", leading_blank=False):
             channel = resolve_rfcomm_channel(selected.address, timeout=args.timeout)
-            with socket.socket(
-                socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+            with (
+                macos_bluetooth.MacRFCOMMConnection()
+                if macos_bluetooth.bluetooth_platform()
+                else socket.socket(
+                    socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+                )
             ) as connection:
                 connection.settimeout(args.timeout)
                 connection.connect((selected.address, channel))

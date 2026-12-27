@@ -6,12 +6,12 @@ Only single-frame JSON replies are supported.
 
 import json
 import re
-import socket
 import struct
 import subprocess
 import time
-from typing import Any
+from typing import Any, Protocol
 
+from . import macos_bluetooth
 from .models import JsonObject
 from .protocol import aes, derive_exchange, frame
 
@@ -41,6 +41,8 @@ def resolve_rfcomm_channel(
         if type(override) is not int or not 1 <= override <= 30:
             raise ValueError("RFCOMM channel must be 1-30")
         return override
+    if macos_bluetooth.bluetooth_platform():
+        return macos_bluetooth.resolve_channel(address, timeout)
     try:
         result = subprocess.run(
             ["sdptool", "browse", address],
@@ -58,10 +60,26 @@ def resolve_rfcomm_channel(
     return spp_channel_from_sdp(result.stdout)
 
 
+class Connection(Protocol):
+    """Byte stream provided by Linux sockets or macOS RFCOMM."""
+
+    def settimeout(self, timeout: float | None, /) -> None:
+        """Set the operation timeout."""
+        ...
+
+    def sendall(self, data: bytes, /) -> None:
+        """Send all bytes."""
+        ...
+
+    def recv(self, size: int, /) -> bytes:
+        """Receive up to the requested number of bytes."""
+        ...
+
+
 class Client:
     """Frame requests and retain replies and notifications for one connection."""
 
-    def __init__(self, connection: socket.socket, timeout: float = 10) -> None:
+    def __init__(self, connection: Connection, timeout: float = 10) -> None:
         """Wrap an established socket with framing and event collection."""
         self.connection = connection
         self.timeout = timeout

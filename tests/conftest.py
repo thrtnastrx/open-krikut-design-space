@@ -1,5 +1,8 @@
 """Local configuration for tests; no contributor's printer settings are required."""
 
+import socket
+import sys
+
 import pytest
 
 from crycut.configuration import PrinterConfig, save_printer
@@ -35,3 +38,22 @@ def manual_live_refresh(monkeypatch):
         return Live(*args, **kwargs)
 
     monkeypatch.setattr("crycut.progress.Live", live)
+
+
+@pytest.fixture(autouse=True)
+def simulate_linux_bluetooth(request, monkeypatch):
+    """Keep existing mocked Bluetooth tests on the Linux backend."""
+    if request.node.get_closest_marker("native_macos"):
+        return
+    from crycut import macos_bluetooth
+
+    monkeypatch.setattr(macos_bluetooth, "bluetooth_platform", lambda: False)
+    if sys.platform == "darwin":
+        # Linux values; the existing tests replace Bluetooth sockets with mocks.
+        monkeypatch.setattr(socket, "AF_BLUETOOTH", 31, raising=False)
+        monkeypatch.setattr(socket, "BTPROTO_RFCOMM", 3, raising=False)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Offline test attempted to use macOS Bluetooth")
+
+    monkeypatch.setattr(macos_bluetooth, "_helper", forbidden)

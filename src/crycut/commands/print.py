@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .. import macos_bluetooth
 from ..arguments import ArgumentParser
 from ..configuration import load_printer
 from ..jobs import submit
@@ -223,7 +224,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         config = load_printer(PRINTER_CONFIG)
         address = config.address
-        if not hasattr(socket, "AF_BLUETOOTH"):
+        if not macos_bluetooth.bluetooth_platform() and not hasattr(
+            socket, "AF_BLUETOOTH"
+        ):
             raise ValueError("Use /usr/bin/python3 for Bluetooth socket support")
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         path = args.log or ROOT / f"logs/print-{stamp}.jsonl"
@@ -265,8 +268,12 @@ def main(argv: list[str] | None = None) -> int:
         connecting = True
         emit("connecting", address=address)
         channel = resolve_rfcomm_channel(address, args.channel, args.timeout)
-        with socket.socket(
-            socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+        with (
+            macos_bluetooth.MacRFCOMMConnection()
+            if macos_bluetooth.bluetooth_platform()
+            else socket.socket(
+                socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+            )
         ) as connection:
             connection.settimeout(args.timeout)
             connection.connect((address, channel))

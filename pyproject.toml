@@ -52,6 +52,7 @@ exclude-newer = "7 days"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["native_macos: test the macOS Bluetooth backend"]
 
 [tool.coverage.run]
 source = ["src/crycut"]
@@ -112,3 +113,6 @@ exclude = ["tests/**"]
 
 [tool.ruff.format]
 docstring-code-format = true
+
+[tool.setuptools.package-data]
+crycut = ["macos_bluetooth_helper.m"]

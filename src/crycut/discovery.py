@@ -5,6 +5,8 @@ import re
 import subprocess
 from dataclasses import dataclass
 
+from . import macos_bluetooth
+
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 DEVICE = re.compile(r"(?:^|\] )Device ((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}) (.+)$")
 
@@ -78,6 +80,15 @@ def discover_printers(timeout: int = 12) -> list[DiscoveredPrinter]:
     """Combine known devices and a bounded classic Bluetooth discovery session."""
     if type(timeout) is not int or not 1 <= timeout <= 60:
         raise ValueError("Discovery timeout must be 1-60 seconds")
+    if macos_bluetooth.bluetooth_platform():
+        return sorted(
+            (
+                DiscoveredPrinter(address, name)
+                for address, name in macos_bluetooth.discover(timeout)
+                if "stickerpix" in name.casefold()
+            ),
+            key=lambda device: (device.name.casefold(), device.address),
+        )
     controller = _bluetoothctl(["show"], 5)
     if not re.search(r"^\s*Controller ", controller, re.MULTILINE):
         raise ConnectionError("No Bluetooth adapter available.")

@@ -10,6 +10,7 @@ from io import StringIO
 from rich.console import Console, Group
 from rich.text import Text
 
+from .. import macos_bluetooth
 from ..arguments import ArgumentParser
 from ..configuration import load_printer
 from ..models import JsonObject
@@ -143,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("Timeout must be finite and positive")
-    if not hasattr(socket, "AF_BLUETOOTH"):
+    if not macos_bluetooth.bluetooth_platform() and not hasattr(socket, "AF_BLUETOOTH"):
         parser.error("Run with /usr/bin/python3; this Python lacks Bluetooth support")
     connecting = False
     address = ""
@@ -156,8 +157,12 @@ def main(argv: list[str] | None = None) -> int:
             heading("Status")
         with reading_status(leading_blank=args.json):
             channel = resolve_rfcomm_channel(address, args.channel, args.timeout)
-            with socket.socket(
-                socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+            with (
+                macos_bluetooth.MacRFCOMMConnection()
+                if macos_bluetooth.bluetooth_platform()
+                else socket.socket(
+                    socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM
+                )
             ) as connection:
                 connection.settimeout(args.timeout)
                 connection.connect((address, channel))
