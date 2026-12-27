@@ -119,6 +119,7 @@ async function loadTemplateObjects(project) {
     maskMapping.set(old, id);
   }
   const objects = structuredClone(validated.objects);
+  migrateCurvedText({...validated, objects});
   walkObjects(objects, (o) => {
     if (o.type === "image") {
       o.asset = mapping.get(o.asset);
@@ -291,7 +292,7 @@ function saveTemplateDialog() {
     const title = name.value.trim();
     if (!title) throw new Error("Enter a template name.");
     const {assets, masks} = collectAssets(objects);
-    const project = {...blank(), name: title, objects, assets};
+    const project = {...blank(), name: title, objects, assets, curvedTextLayout: 2};
     if (Object.keys(masks).length) project.masks = masks;
     try {
       await api("/api/templates/save", {project, overwrite});

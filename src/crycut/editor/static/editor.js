@@ -333,13 +333,38 @@ function layoutExtent(o) {
   return {...e, dx: offset.x, dy: offset.y};
 }
 
+function hasCurvedSelection(o) {
+  return !!(o.curvedSelection || (o.type === "text" && o.curve && !o.monogram));
+}
+
 function handles(o) {
   const scale = canvas.getBoundingClientRect().width / W || 4;
+  let pad = 0;
+  const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const corner = (sx, sy, padding) => world(o, sx * (o.w / 2 + padding), sy * (o.h / 2 + padding));
+  if (hasCurvedSelection(o)) {
+    // Keep selection controls outside the first and last letters and their cut border.
+    pad = 9 / scale + Math.max(0, doc.border || 0);
+    const inset = 6 / scale;
+    const fits = (padding) => signs.every(([sx, sy]) => {
+      const p = corner(sx, sy, padding);
+      return p.x >= inset && p.x <= W - inset && p.y >= inset && p.y <= H - inset;
+    });
+    if (!fits(pad)) {
+      let low = 0, high = pad;
+      if (fits(0)) {
+        for (let i = 0; i < 12; i++) {
+          const mid = (low + high) / 2;
+          if (fits(mid)) low = mid; else high = mid;
+        }
+        pad = low;
+      } else pad = 0;
+    }
+  }
   return {
-    corners: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({
-      sx, sy, ...world(o, sx * o.w / 2, sy * o.h / 2)
-    })),
-    rotate: world(o, 0, -o.h / 2 - 25 / scale)
+    pad,
+    corners: signs.map(([sx, sy]) => ({sx, sy, ...corner(sx, sy, pad)})),
+    rotate: world(o, 0, -o.h / 2 - pad - 25 / scale)
   };
 }
 
@@ -393,7 +418,7 @@ function draw() {
     ctx.closePath();
     ctx.stroke();
     if (!o.locked) {
-      const top = world(o, 0, -o.h / 2);
+      const top = world(o, 0, -o.h / 2 - h.pad);
       ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
       for (const p of h.corners) {
         ctx.fillRect(p.x - 4.5 * px, p.y - 4.5 * px, 9 * px, 9 * px);
@@ -813,7 +838,12 @@ canvas.addEventListener("pointermove", (e) => {
   } else if (gesture.mode === "resize") {
     const {sx, sy} = gesture.corner;
     const anchor = world(a, -sx * a.w / 2, -sy * a.h / 2);
-    const q = rotatePoint(p.x - anchor.x, p.y - anchor.y, -a.rotation);
+    let end = p;
+    if (hasCurvedSelection(a)) {
+      const corner = world(a, sx * a.w / 2, sy * a.h / 2);
+      end = {x: corner.x + p.x - gesture.start.x, y: corner.y + p.y - gesture.start.y};
+    }
+    const q = rotatePoint(end.x - anchor.x, end.y - anchor.y, -a.rotation);
     let w = Math.max(.5, sx * q.x), h = Math.max(.5, sy * q.y);
     if ($("keep-ratio").checked !== e.shiftKey) {
       const scale = Math.max(.001, (w * a.w + h * a.h) / (a.w * a.w + a.h * a.h));
@@ -1006,7 +1036,7 @@ function collectAssets(objects) {
 
 function serializeProject() {
   const {assets, masks} = collectAssets(doc.objects);
-  const project = {...JSON.parse(state()), assets};
+  const project = {...JSON.parse(state()), assets, curvedTextLayout: 2};
   if (Object.keys(masks).length) project.masks = masks;
   return project;
 }
@@ -1043,6 +1073,7 @@ async function loadProject(project, storedName = null) {
       o.fillStyle = {...o.fillStyle, asset: mapping.get(o.fillStyle.asset)};
     }
   });
+  migrateCurvedText(next);
   doc = next;
   selected = null;
   multiSelection = [];

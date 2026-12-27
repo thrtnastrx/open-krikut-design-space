@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.11.1",
+    "date": "2026-12-27",
+    "changes": {
+      "Fixed": [
+        "Curved text keeps all letters visible in the editor, print exports, and cut paths, with improved spacing for upward and downward curves and selection handles outside the text."
+      ]
+    }
+  },
+  {
     "version": "0.11.0",
     "date": "2026-12-27",
     "changes": {

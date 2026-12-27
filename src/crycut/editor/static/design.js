@@ -261,7 +261,8 @@ function beginDesignGesture(e, p) {
 function selectionFrame(objects) {
   const b = objectBounds(objects);
   return {x: b.x, y: b.y, w: Math.max(.5, b.w), h: Math.max(.5, b.h),
-    rotation: 0, hidden: false, locked: objects.every((o) => o.locked)};
+    rotation: 0, hidden: false, locked: objects.every((o) => o.locked),
+    curvedSelection: objects.some((o) => hasCurvedSelection(o))};
 }
 
 function moveDesignGesture(e, p) {
@@ -291,7 +292,14 @@ function moveDesignGesture(e, p) {
     const {sx, sy} = g.corner;
     const anchor = {x: f.x - sx * f.w / 2, y: f.y - sy * f.h / 2};
     const vx = sx * f.w, vy = sy * f.h;
-    let scale = ((p.x - anchor.x) * vx + (p.y - anchor.y) * vy) / (vx * vx + vy * vy);
+    let end = p;
+    if (f.curvedSelection) {
+      end = {
+        x: f.x + sx * f.w / 2 + p.x - g.start.x,
+        y: f.y + sy * f.h / 2 + p.y - g.start.y
+      };
+    }
+    let scale = ((end.x - anchor.x) * vx + (end.y - anchor.y) * vy) / (vx * vx + vy * vy);
     const minimum = Math.max(...g.originals.map((o) => Math.max(.5 / o.w, .5 / o.h)));
     const maximum = Math.min(...g.originals.map((o) => Math.min(500 / o.w, 500 / o.h)));
     scale = clamp(scale, minimum, maximum);
@@ -354,7 +362,7 @@ function drawDesignSelection(scale, dpr) {
     h.corners.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
     ctx.closePath(); ctx.stroke();
     if (!f.locked) {
-      ctx.beginPath(); ctx.moveTo(f.x, f.y - f.h / 2); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - f.h / 2 - h.pad); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
       for (const p of h.corners) {
         ctx.fillRect(p.x - 4.5 * px, p.y - 4.5 * px, 9 * px, 9 * px);
         ctx.strokeRect(p.x - 4.5 * px, p.y - 4.5 * px, 9 * px, 9 * px);

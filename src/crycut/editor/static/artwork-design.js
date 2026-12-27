@@ -44,6 +44,180 @@ function specialText(o) {
 }
 
 const textCache = new Map();
+function renderCurvedText(o, chars, spacing, curve) {
+  const line = chars.flatMap((items, i) => i ? [{ch: " ", width: 30}, ...items] : items);
+  const length = Math.max(1, line.reduce((sum, ch) => sum + ch.width, 0) + Math.max(0, line.length - 1) * spacing);
+  const angle = Math.abs(curve) * Math.PI / 180;
+  const direction = curve > 0 ? 1 : -1;
+  const savedAlign = measureCtx.textAlign, savedBaseline = measureCtx.textBaseline;
+  measureCtx.font = font(o);
+  measureCtx.textAlign = "center";
+  measureCtx.textBaseline = "alphabetic";
+  let cursor = 0;
+  const placements = line.map((ch) => {
+    const m = measureCtx.measureText(ch.ch);
+    const center = cursor + ch.width / 2;
+    cursor += ch.width + spacing;
+    const left = -m.actualBoundingBoxLeft;
+    const right = m.actualBoundingBoxRight;
+    const top = -m.actualBoundingBoxAscent;
+    const bottom = m.actualBoundingBoxDescent;
+    return {...ch, theta: (center - length / 2) * angle / length,
+      left, right, top, bottom, visible: !!ch.ch.trim() && right > left && bottom > top};
+  });
+  measureCtx.textAlign = savedAlign;
+  measureCtx.textBaseline = savedBaseline;
+
+  const visible = placements.filter((p) => p.visible);
+  const pairs = [];
+  for (let i = 1; i < visible.length; i++) {
+    const a = visible[i - 1], b = visible[i];
+    pairs.push({a, b, delta: b.theta - a.theta});
+  }
+  if (visible.length > 1 && angle > Math.PI) {
+    const a = visible[visible.length - 1], b = visible[0];
+    pairs.push({a, b, delta: 2 * Math.PI - (a.theta - b.theta)});
+  }
+
+  // Keep neighboring letters apart along the inner edge of the curve.
+  // Use the font's advance widths so script fonts retain their connections.
+  const extentAngle = (p, radius, side) => {
+    const half = Math.max(0, p.width / 2 + Math.min(0, spacing) / 2);
+    const ink = side > 0 ? p.right : -p.left;
+    const horizontal = Math.min(half, Math.max(0, ink));
+    let result = 0;
+    for (const v of [p.top, p.bottom]) {
+      const radial = radius - direction * v;
+      if (radial <= 0) return Infinity;
+      result = Math.max(result, Math.atan2(horizontal, radial));
+    }
+    return result;
+  };
+  const fits = (radius) => {
+    for (const p of visible) {
+      const inner = direction > 0 ? p.bottom : -p.top;
+      if (radius - inner < 20) return false;
+    }
+    for (const {a, b, delta} of pairs) {
+      if (delta <= 0) continue;
+      if (extentAngle(a, radius, 1) + extentAngle(b, radius, -1) > delta + 1e-9) return false;
+    }
+    return true;
+  };
+  // For upward curves, preserve spacing through the middle of the letters.
+  // For downward curves, preserve spacing along their inner, upper edge.
+  let reference = 0;
+  for (const p of visible) {
+    const depth = direction > 0
+      ? Math.max(0, p.bottom) + Math.max(0, -p.top) / 2
+      : Math.max(0, -p.top);
+    reference = Math.max(reference, depth);
+  }
+  if (spacing < 0) reference *= Math.max(0, 1 + spacing / 20);
+  let radius = length / angle + reference;
+  if (!fits(radius)) {
+    let low = radius, high = Math.max(radius, 200);
+    while (!fits(high) && high < 1e8) high *= 2;
+    for (let i = 0; i < 40; i++) {
+      const mid = (low + high) / 2;
+      if (fits(mid)) high = mid; else low = mid;
+    }
+    radius = high;
+  }
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of visible) {
+    p.x = radius * Math.sin(p.theta);
+    p.y = direction * radius * (1 - Math.cos(p.theta));
+    p.rotation = direction * p.theta;
+    const cos = Math.cos(p.rotation), sin = Math.sin(p.rotation);
+    for (const u of [p.left, p.right]) {
+      for (const v of [p.top, p.bottom]) {
+        const x = p.x + u * cos - v * sin;
+        const y = p.y + u * sin + v * cos;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+    }
+  }
+  if (!visible.length) return makeCanvas(1, 1);
+  const width = Math.max(1, maxX - minX), height = Math.max(1, maxY - minY);
+  const padding = 4;
+  const scale = Math.min(2, 2400 / Math.max(width, height),
+    Math.sqrt(6000000 / (width * height)));
+  const c = makeCanvas(Math.ceil(width * scale) + padding * 2, Math.ceil(height * scale) + padding * 2);
+  const g = c.getContext("2d");
+  g.font = font(o); g.fillStyle = o.fill;
+  g.textBaseline = "alphabetic"; g.textAlign = "center";
+  for (const p of visible) {
+    g.save();
+    g.translate((p.x - minX) * scale + padding, (p.y - minY) * scale + padding);
+    g.scale(scale, scale);
+    g.rotate(p.rotation);
+    g.fillText(p.ch, 0, 0);
+    g.restore();
+  }
+  return c;
+}
+
+// Preserve the proportions of curved text saved by earlier versions.
+function migrateCurvedText(project) {
+  if (project.curvedTextLayout === 2) return;
+  walkObjects(project.objects, (o) => {
+    if (o.type !== "text" || !o.curve || o.monogram) return;
+    const spacing = o.letterSpacing || 0;
+    const curve = o.curve;
+    measureCtx.font = font(o);
+    const chars = o.text.split("\n").map((line) => graphemes(line).map((ch) => ({
+      ch, width: measureCtx.measureText(ch).width
+    })));
+    let c, g;
+    // Use one continuous line for curved text.
+    const line = chars.flatMap((items, i) => i ? [{ch: " ", width: 30}, ...items] : items);
+    const length = Math.max(1, line.reduce((sum, ch) => sum + ch.width, 0) + Math.max(0, line.length - 1) * spacing);
+    const angle = Math.abs(curve) * Math.PI / 180;
+    const radius = length / angle;
+    // Limit canvas dimensions for very shallow curves by drawing into a
+    // coordinate system centered on the top of the arc.
+    const direction = curve > 0 ? 1 : -1;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const placements = [];
+    let cursor = 0;
+    for (const ch of line) {
+      const center = cursor + ch.width / 2;
+      const theta = (center - length / 2) / radius;
+      const x = radius * Math.sin(theta);
+      const y = direction * radius * (1 - Math.cos(theta));
+      placements.push({...ch, x, y, rotation: direction * theta});
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      cursor += ch.width + spacing;
+    }
+    c = makeCanvas(maxX - minX + 400, maxY - minY + 400);
+    g = c.getContext("2d");
+    g.font = font(o); g.fillStyle = o.fill;
+    g.textBaseline = "alphabetic"; g.textAlign = "center";
+    for (const p of placements) {
+      g.save();
+      g.translate(p.x - minX + 200, p.y - minY + 200);
+      g.rotate(p.rotation);
+      g.fillText(p.ch, 0, 0);
+      g.restore();
+    }
+    const before = trimCanvas(c);
+    const after = renderSpecialText(o);
+    const oldRatio = before.width / before.height;
+    const newRatio = after.width / after.height;
+    let w = o.w, h = o.h * oldRatio / newRatio;
+    if (h > o.h) {
+      w *= o.h / h;
+      h = o.h;
+    }
+    o.w = clamp(round(w, 3), .5, 500);
+    o.h = clamp(round(h, 3), .5, 500);
+  });
+}
+
 function renderSpecialText(o) {
   const key = JSON.stringify([o.text, o.font, o.bold, o.italic, o.align, o.fill, o.curve, o.letterSpacing, o.monogram]);
   if (textCache.has(key)) return textCache.get(key);
@@ -108,37 +282,7 @@ function renderSpecialText(o) {
       });
     } else {
       // Use one continuous line for curved text.
-      const line = chars.flatMap((items, i) => i ? [{ch: " ", width: 30}, ...items] : items);
-      const length = Math.max(1, line.reduce((sum, ch) => sum + ch.width, 0) + Math.max(0, line.length - 1) * spacing);
-      const angle = Math.abs(curve) * Math.PI / 180;
-      const radius = length / angle;
-      // Limit canvas dimensions for very shallow curves by drawing into a
-      // coordinate system centered on the top of the arc.
-      const direction = curve > 0 ? 1 : -1;
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      const placements = [];
-      let cursor = 0;
-      for (const ch of line) {
-        const center = cursor + ch.width / 2;
-        const theta = (center - length / 2) / radius;
-        const x = radius * Math.sin(theta);
-        const y = direction * radius * (1 - Math.cos(theta));
-        placements.push({...ch, x, y, rotation: direction * theta});
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        cursor += ch.width + spacing;
-      }
-      c = makeCanvas(maxX - minX + 400, maxY - minY + 400);
-      g = c.getContext("2d");
-      g.font = font(o); g.fillStyle = o.fill;
-      g.textBaseline = "alphabetic"; g.textAlign = "center";
-      for (const p of placements) {
-        g.save();
-        g.translate(p.x - minX + 200, p.y - minY + 200);
-        g.rotate(p.rotation);
-        g.fillText(p.ch, 0, 0);
-        g.restore();
-      }
+      c = renderCurvedText(o, chars, spacing, curve);
     }
     result = trimCanvas(c);
   }

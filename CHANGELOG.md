@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.11.1] - 2026-12-27
+
+### Fixed
+
+- Curved text keeps all letters visible in the editor, print exports, and cut paths, with improved spacing for upward and downward curves and selection handles outside the text.
+
 ## [0.11.0] - 2026-12-27
 
 ### Changed
