@@ -46,6 +46,49 @@ def simplify_open(points: NDArray[np.float64], tolerance: float) -> NDArray[np.f
     return points[sorted(keep)]
 
 
+def _join_small_fragments(
+    mask: NDArray[np.bool_], pixels_per_mm: int
+) -> NDArray[np.bool_]:
+    """Join tiny fragments separated from nearby artwork by rasterization."""
+    labels, count = ndimage.label(mask)
+    if count < 2:
+        return mask
+    sizes = np.bincount(labels.ravel())
+    max_area = max(1, round(0.007 * pixels_per_mm**2))
+    reach = max(1, round(0.125 * pixels_per_mm))
+    result = mask
+    height, width = mask.shape
+    for label, region in enumerate(ndimage.find_objects(labels), 1):
+        if region is None or sizes[label] > max_area:
+            continue
+        ys, xs = region
+        y0, y1 = max(0, ys.start - reach), min(height, ys.stop + reach)
+        x0, x1 = max(0, xs.start - reach), min(width, xs.stop + reach)
+        window = labels[y0:y1, x0:x1]
+        fragment = np.argwhere(window == label)
+        neighbors = np.argwhere((window != 0) & (sizes[window] > sizes[label]))
+        if not len(neighbors):
+            continue
+        delta = neighbors[None, :, :] - fragment[:, None, :]
+        distances = np.max(np.abs(delta), axis=2)
+        flat = int(np.argmin(distances))
+        i, j = divmod(flat, len(neighbors))
+        if distances[i, j] > reach:
+            continue
+        if result is mask:
+            result = mask.copy()
+        y, x = (int(v) for v in fragment[i])
+        end_y, end_x = (int(v) for v in neighbors[j])
+        # Move one axis at a time so the bridge is four-connected.
+        while x != end_x:
+            x += 1 if end_x > x else -1
+            result[y0 + y, x0 + x] = True
+        while y != end_y:
+            y += 1 if end_y > y else -1
+            result[y0 + y, x0 + x] = True
+    return result
+
+
 def trace_alpha(
     alpha: Image.Image | NDArray[np.uint8],
     border_mm: float = 0,
@@ -56,6 +99,7 @@ def trace_alpha(
 
     Pixel centers are at (index+0.5)/pixels_per_mm. The alpha threshold is 128.
     No specks/components are silently discarded. Expansion can merge neighbors.
+    With no border, tiny fragments next to larger artwork are joined to it.
     """
     if not math.isfinite(border_mm) or border_mm < 0:
         raise ValueError("Border must be a finite, nonnegative number of millimeters")
@@ -93,6 +137,10 @@ def trace_alpha(
         mask |= distance <= border_mm * pixels_per_mm
         del distance
         mask = ndimage.binary_fill_holes(mask)
+    if not border_mm:
+        joined = _join_small_fragments(mask, pixels_per_mm)
+        if joined is not mask:
+            mask = ndimage.binary_fill_holes(joined)
     labels, _count = ndimage.label(mask)  # four-connected components
     paths = []
     for label, region in enumerate(ndimage.find_objects(labels), 1):

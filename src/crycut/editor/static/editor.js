@@ -7,6 +7,7 @@ const canvas = $("canvas");
 const ctx = canvas.getContext("2d");
 const images = new Map();
 const assetPool = new Map();
+const maskPool = new Map();
 
 function uid() {
   return crypto.randomUUID ? crypto.randomUUID() :
@@ -188,6 +189,29 @@ function shapePath(c, o) {
 function imageSource(o) {
   const entry = images.get(o.asset);
   if (!entry) return null;
+  const base = baseImageSource(o, entry);
+  if (!o.mask) return base;
+  const mask = maskPool.get(o.mask);
+  if (!mask) return base;
+  const key = `${o.asset}:${o.removeWhite}`;
+  if (!mask.rendered.has(key)) {
+    const asset = assetPool.get(o.asset);
+    const c = document.createElement("canvas");
+    const scale = asset.kind === "svg"
+      ? 1500 / Math.max(asset.width, asset.height)
+      : Math.min(1, 3000 / Math.max(asset.width, asset.height));
+    c.width = Math.max(1, Math.round(asset.width * scale));
+    c.height = Math.max(1, Math.round(asset.height * scale));
+    const g = c.getContext("2d");
+    g.drawImage(base, 0, 0, c.width, c.height);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(mask.image, 0, 0, c.width, c.height);
+    mask.rendered.set(key, c);
+  }
+  return mask.rendered.get(key);
+}
+
+function baseImageSource(o, entry) {
   if (!o.removeWhite) return entry.image;
   if (!entry.cleared) {
     const c = document.createElement("canvas");
@@ -257,6 +281,43 @@ function extent(o) {
     w: Math.abs(o.w * Math.cos(a)) + Math.abs(o.h * Math.sin(a)),
     h: Math.abs(o.w * Math.sin(a)) + Math.abs(o.h * Math.cos(a))
   };
+}
+
+/* Bounds used for layout exclude transparent margins of masked images. */
+function layoutExtent(o) {
+  if (o.type !== "image" || !o.mask) return {...extent(o), dx: 0, dy: 0};
+  const mask = maskPool.get(o.mask);
+  const source = imageSource(o);
+  if (!mask || !source) return {...extent(o), dx: 0, dy: 0};
+  const key = `${o.asset}:${o.removeWhite}`;
+  if (!mask.bounds.has(key)) {
+    const {width, height} = source;
+    const data = source.getContext("2d").getImageData(0, 0, width, height).data;
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 0) {
+          if (x < left) left = x;
+          if (x > right) right = x;
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+    }
+    mask.bounds.set(key, right < 0 ? null : {
+      left: left / width, top: top / height,
+      right: (right + 1) / width, bottom: (bottom + 1) / height
+    });
+  }
+  const b = mask.bounds.get(key);
+  if (!b) return {...extent(o), dx: 0, dy: 0};
+  const e = extent({...o, w: o.w * (b.right - b.left), h: o.h * (b.bottom - b.top)});
+  const offset = rotatePoint(
+    o.w * ((b.left + b.right) / 2 - .5),
+    o.h * ((b.top + b.bottom) / 2 - .5),
+    o.rotation
+  );
+  return {...e, dx: offset.x, dy: offset.y};
 }
 
 function handles(o) {
@@ -446,6 +507,7 @@ function sync() {
     }
     $("p-opacity").value = String(round(o.opacity * 100, 0));
     for (const key of ["bold", "italic", "removeWhite"]) $("p-" + key).checked = o[key];
+    $("remove-background").textContent = o.mask ? "Edit background removal" : "Remove background";
   }
   for (const key of ["border", "borderColor", "background", "spacing", "margin"]) {
     $("s-" + key).value = String(doc[key]);
@@ -535,13 +597,13 @@ function pack(fixed, movable) {
   const edge = doc.margin + doc.border;
   const gap = doc.spacing + 2 * doc.border;
   const occupied = fixed.map((o) => {
-    const e = extent(o);
-    return {x: o.x - e.w / 2, y: o.y - e.h / 2, w: e.w, h: e.h};
+    const e = layoutExtent(o);
+    return {x: o.x + e.dx - e.w / 2, y: o.y + e.dy - e.h / 2, w: e.w, h: e.h};
   });
   const result = new Map();
-  const ordered = [...movable].sort((a, b) => extent(b).h - extent(a).h);
+  const ordered = [...movable].sort((a, b) => layoutExtent(b).h - layoutExtent(a).h);
   for (const o of ordered) {
-    const e = extent(o);
+    const e = layoutExtent(o);
     const xs = new Set([edge]), ys = new Set([edge]);
     for (const r of occupied) {
       xs.add(r.x + r.w + gap);
@@ -564,7 +626,10 @@ function pack(fixed, movable) {
     }
     if (!found) return null;
     occupied.push(found);
-    result.set(o.id, {x: round(found.x + e.w / 2, 3), y: round(found.y + e.h / 2, 3)});
+    result.set(o.id, {
+      x: round(found.x + e.w / 2 - e.dx, 3),
+      y: round(found.y + e.h / 2 - e.dy, 3)
+    });
   }
   return result;
 }
@@ -628,7 +693,16 @@ function hitObject(p) {
   return [...doc.objects].reverse().find((o) => {
     if (o.hidden) return false;
     const q = local(o, p);
-    return Math.abs(q.x) <= o.w / 2 && Math.abs(q.y) <= o.h / 2;
+    if (Math.abs(q.x) > o.w / 2 || Math.abs(q.y) > o.h / 2) return false;
+    if (o.type === "image" && o.mask) {
+      const source = imageSource(o);
+      if (source) {
+        const x = clamp(Math.floor((q.x / o.w + .5) * source.width), 0, source.width - 1);
+        const y = clamp(Math.floor((q.y / o.h + .5) * source.height), 0, source.height - 1);
+        return source.getContext("2d").getImageData(x, y, 1, 1).data[3] > 0;
+      }
+    }
+    return true;
   }) || null;
 }
 function snap(v) { return $("snap").checked ? Math.round(v / 2) * 2 : v; }
@@ -839,17 +913,21 @@ async function importFiles(files) {
       });
       addObject(o);
       for (const warning of asset.warnings || []) toast(warning, true);
-      if (asset.opaque) toast("This image has an opaque background. Use “Remove white background” if you want to cut around its contents.");
+      if (asset.opaque) toast("This image has an opaque background. Use “Remove background” to cut around its contents.");
     });
   }
 }
 
 function serializeProject() {
   const assets = {};
+  const masks = {};
   for (const o of doc.objects) {
     if (o.type === "image") assets[o.asset] = assetPool.get(o.asset);
+    if (o.mask) masks[o.mask] = maskPool.get(o.mask).src;
   }
-  return {...JSON.parse(state()), assets};
+  const project = {...JSON.parse(state()), assets};
+  if (Object.keys(masks).length) project.masks = masks;
+  return project;
 }
 
 async function loadProject(project, storedName = null) {
@@ -862,10 +940,24 @@ async function loadProject(project, storedName = null) {
     mapping.set(oldId, id);
     loaded.push([id, asset]);
   }
+  const maskMapping = new Map();
+  const loadedMasks = [];
+  for (const [oldId, src] of Object.entries(validated.masks || {})) {
+    const id = uid();
+    loadedMasks.push([id, await loadMask(src)]);
+    maskMapping.set(oldId, id);
+  }
   for (const [id, asset] of loaded) assetPool.set(id, asset);
+  for (const [id, mask] of loadedMasks) maskPool.set(id, mask);
   const next = {...validated};
   delete next.assets;
-  next.objects = next.objects.map((o) => o.type === "image" ? {...o, asset: mapping.get(o.asset)} : o);
+  delete next.masks;
+  next.objects = next.objects.map((o) => {
+    if (o.type !== "image") return o;
+    const copy = {...o, asset: mapping.get(o.asset)};
+    if (o.mask) copy.mask = maskMapping.get(o.mask);
+    return copy;
+  });
   doc = next;
   selected = null;
   undoStack = []; redoStack = [];
@@ -891,7 +983,14 @@ function filename() {
 
 const dialog = $("dialog");
 let dialogResolve = null;
+let dialogCleanup = null;
 function closeDialog(value = false) {
+  if (dialogCleanup) {
+    const cleanup = dialogCleanup;
+    dialogCleanup = null;
+    cleanup();
+  }
+  dialog.classList.remove("background-dialog");
   if (dialogResolve) {
     const resolve = dialogResolve;
     dialogResolve = null;
@@ -993,9 +1092,10 @@ async function openProjects() {
 function outsideObjects() {
   return doc.objects.filter((o) => {
     if (o.hidden) return false;
-    const e = extent(o), b = doc.border;
-    return o.x - e.w / 2 - b < -.001 || o.y - e.h / 2 - b < -.001 ||
-      o.x + e.w / 2 + b > W + .001 || o.y + e.h / 2 + b > H + .001;
+    const e = layoutExtent(o), b = doc.border;
+    const x = o.x + e.dx, y = o.y + e.dy;
+    return x - e.w / 2 - b < -.001 || y - e.h / 2 - b < -.001 ||
+      x + e.w / 2 + b > W + .001 || y + e.h / 2 + b > H + .001;
   });
 }
 

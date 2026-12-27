@@ -30,6 +30,25 @@ another port, `--data-dir` to choose where projects are stored, or
 JPEG images and other opaque images are cut around their rectangular boundary.
 Enable **Remove white background** to make white pixels transparent.
 
+## Removing backgrounds
+
+Select an image and choose **Remove background**. On macOS 14 or later, Apple
+Vision automatically detects the subject offline. If several subjects are
+detected, choose which one to keep. On Linux and older versions of macOS, use
+the manual tools.
+
+- **Erase** removes parts of the image with a brush.
+- **Restore** brings back parts of the original image.
+- **Remove color** removes the clicked color. Adjust **Tolerance** to include
+  similar colors. Disable **Connected area only** to remove that color
+  throughout the image.
+
+Choose **Apply** to update the image and its cut outline, or **Cancel** to
+discard the changes. The original image remains in the saved project, and
+undo, redo, and **Reset to original** can restore it. Set **Cut border (mm)** to
+0 to cut along the visible subject, or use a larger border for a sticker edge.
+Interior holes are still not cut.
+
 ## Saving and exporting
 
 **Save** stores the project in `editor-data/projects/`. **Open** lists saved

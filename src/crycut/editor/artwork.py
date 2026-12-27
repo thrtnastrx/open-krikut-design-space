@@ -339,6 +339,16 @@ def validate_project(value: Any) -> JsonObject:
         number(asset.get("height"), "Image height", 0.001, 100000)
         if not isinstance(key, str):
             raise ValueError("Invalid project image")
+    masks = value.get("masks", {})
+    if not isinstance(masks, dict) or len(masks) > 200:
+        raise ValueError("Invalid project masks")
+    for key, mask in masks.items():
+        if not isinstance(key, str):
+            raise ValueError("Invalid project mask")
+        mime, data = parse_data_url(mask, 60 * 1024 * 1024)
+        if mime != "image/png":
+            raise ValueError("Project masks must be PNG images")
+        open_raster(data)
     seen: set[str] = set()
     for obj in objects:
         if not isinstance(obj, dict):
@@ -369,6 +379,10 @@ def validate_project(value: Any) -> JsonObject:
             asset_id = obj.get("asset")
             if not isinstance(asset_id, str) or asset_id not in assets:
                 raise ValueError("An image object refers to missing artwork")
+        if "mask" in obj:
+            mask_id = obj["mask"]
+            if kind != "image" or not isinstance(mask_id, str) or mask_id not in masks:
+                raise ValueError("An object refers to a missing image mask")
         if kind == "text":
             text = obj.get("text")
             if not isinstance(text, str) or not text.strip() or len(text) > 500:

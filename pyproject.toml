@@ -116,4 +116,4 @@ exclude = ["tests/**"]
 docstring-code-format = true
 
 [tool.setuptools.package-data]
-crycut = ["macos_bluetooth_helper.m", "editor/static/*"]
+crycut = ["macos_bluetooth_helper.m", "macos_background_helper.m", "editor/static/*"]

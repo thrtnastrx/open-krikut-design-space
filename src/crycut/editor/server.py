@@ -46,12 +46,14 @@ from .artwork import (
     settings,
     validate_project,
 )
+from .background import remove_background, unavailable_reason
 
 STATIC = Path(__file__).with_name("static")
 MAX_BODY = 80 * 1024 * 1024
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
+    "/background.js": ("background.js", "text/javascript; charset=utf-8"),
     "/editor.css": ("editor.css", "text/css; charset=utf-8"),
 }
 
@@ -611,6 +613,9 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path == "/api/job":
             self._json(200, editor.job_status())
+        elif path == "/api/background":
+            reason = unavailable_reason()
+            self._json(200, {"automatic": reason is None, "message": reason})
         else:
             self._json(404, {"error": "Not found"})
 
@@ -643,6 +648,8 @@ class Handler(BaseHTTPRequestHandler):
         editor = cast(EditorServer, self.server).editor
         if path == "/api/import":
             self._json(200, import_artwork(body.get("name"), body.get("data")))
+        elif path == "/api/background":
+            self._json(200, remove_background(body.get("image")))
         elif path == "/api/projects/save":
             self._json(200, editor.save_project(body))
         elif path == "/api/projects/open":
