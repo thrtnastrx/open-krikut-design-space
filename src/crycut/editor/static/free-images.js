@@ -131,7 +131,7 @@ async function freeImagesDialog(initialRepository = null) {
       }));
       const count = result.total;
       status.textContent = [
-        count ? `${count} image${count === 1 ? "" : "s"}` : "No images found.",
+        count ? `${count.toLocaleString()} image${count === 1 ? "" : "s"}` : "No images found.",
         ...(result.warnings || [])
       ].join(" ");
       pagination.hidden = result.pages <= 1;
@@ -173,8 +173,12 @@ async function freeImagesDialog(initialRepository = null) {
     clearTimeout(timer);
     if (!online()) timer = setTimeout(() => { if (active()) load(0); }, 220);
   });
-  previous.addEventListener("click", () => load(page - 1));
-  next.addEventListener("click", () => load(page + 1));
+  async function changePage(target) {
+    await load(target);
+    if (active()) status.scrollIntoView({block: "start"});
+  }
+  previous.addEventListener("click", () => changePage(page - 1));
+  next.addEventListener("click", () => changePage(page + 1));
 
   openDialog("Free images", root);
   dialog.classList.add("library-dialog");

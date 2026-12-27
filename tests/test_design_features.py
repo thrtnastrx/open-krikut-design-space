@@ -2,6 +2,8 @@
 
 import copy
 import json
+import zipfile
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -139,11 +141,39 @@ def test_bundled_images_include_attribution_and_licenses(editor):  # noqa: F811
         "Tabler Icons",
         "Openclipart",
     }
+    counts = Counter(item["source"] for item in catalog["items"])
+    assert counts["Microsoft Fluent Emoji"] >= 1000
+    assert counts["Google Noto Emoji"] >= 1000
+    assert counts["Tabler Icons"] >= 4000
+    assert counts["Openclipart"] >= 200
+    assert len({item["id"] for item in catalog["items"]}) == len(catalog["items"])
+    bundled = free_images._catalog()
+    with zipfile.ZipFile(free_images._ROOT / "library.zip") as archive:
+        files = set(archive.namelist())
+    sampled = Counter()
     for item in catalog["items"]:
-        asset = free_images.get_image({"id": item["id"]})
-        assert asset["kind"] == "svg"
-        assert asset["attribution"]["license"]
-        assert asset["attribution"]["url"].startswith("https://")
+        assert bundled["files"][item["id"]] in files
+        assert bundled["thumbnails"][item["id"]] in files
+        assert item["attribution"]["license"]
+        assert item["attribution"]["url"].startswith("https://")
+        if sampled[item["source"]] < 5:
+            sampled[item["source"]] += 1
+            asset = free_images.get_image({"id": item["id"]})
+            assert asset["kind"] == "svg"
+            assert asset["attribution"] == item["attribution"]
+
+    first = request(editor, "/api/images/browse", {"page": 0})[1]
+    second = request(editor, "/api/images/browse", {"page": 1})[1]
+    assert first["total"] == len(catalog["items"])
+    assert len(first["items"]) == len(second["items"]) == 24
+    assert not (
+        {item["id"] for item in first["items"]}
+        & {item["id"] for item in second["items"]}
+    )
+    assert all(item["thumbnail"].startswith("data:image/") for item in first["items"])
+    last = request(editor, "/api/images/browse", {"page": first["pages"] - 1})[1]
+    assert last["page"] == first["pages"] - 1
+    assert last["items"]
     status, result = request(editor, "/api/images/licenses")
     assert status == 200 and len(result["licenses"]) == 4
     status, result = request(editor, "/api/images/browse", {"query": "cat"})

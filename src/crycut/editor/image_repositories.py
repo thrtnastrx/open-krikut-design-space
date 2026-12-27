@@ -459,19 +459,8 @@ def browse(storage: Path, body: dict[str, Any]) -> JsonObject:
     warnings: list[str] = []
     if identifier == "all" or (selected and selected[0]["type"] == "bundled"):
         allowed = {repo["location"]: repo["id"] for repo in selected}
-        bundled = [
-            {**item, "repository": allowed[item["source"]]}
-            for item in free_images.catalog()["items"]
-            if item["source"] in allowed
-        ]
-        matches = [item for item in bundled if _matches(item, query)]
-        pages = max(1, (len(matches) + _PAGE - 1) // _PAGE)
-        page = min(page, pages - 1)
         return {
-            "items": matches[page * _PAGE : (page + 1) * _PAGE],
-            "total": len(matches),
-            "pages": pages,
-            "page": page,
+            **free_images.bundled_page(allowed, query, page, _PAGE),
             "warnings": warnings,
         }
 
@@ -506,14 +495,7 @@ def get_image(storage: Path, body: dict[str, Any]) -> JsonObject:
     if not isinstance(identifier, str):
         raise ValueError("Choose an image to add.")
     if repo["type"] == "bundled":
-        item = next(
-            (
-                item
-                for item in free_images.catalog()["items"]
-                if item["id"] == identifier
-            ),
-            None,
-        )
+        item = free_images.bundled_metadata(identifier)
         if item is None or item["source"] != repo["location"]:
             raise ValueError("This image is not in the selected repository.")
         return free_images.get_image({"id": identifier})
@@ -538,7 +520,7 @@ def licenses(storage: Path) -> JsonObject:
     return {
         "licenses": [
             item
-            for item in free_images.catalog()["licenses"]
+            for item in free_images.bundled_licenses()
             if _bundled_repository(item["source"], repositories) is not None
         ]
     }

@@ -2,6 +2,7 @@
 
 import base64
 import copy
+import gzip
 import html
 import http.client
 import io
@@ -11,6 +12,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from collections import OrderedDict
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -292,10 +294,33 @@ def _bundled_path(relative: str) -> Path:
     return path
 
 
+_BUNDLE_LOCK = threading.RLock()
+
+
+@lru_cache(maxsize=1)
+def _archive(path: Path) -> zipfile.ZipFile:
+    return zipfile.ZipFile(path)
+
+
+def _bundled_read(relative: str) -> bytes:
+    """Read one bundled image without loading the rest of the collection."""
+    try:
+        if (_ROOT / "library.zip").is_file() and not relative.startswith("licenses/"):
+            with _BUNDLE_LOCK:
+                return _archive(_ROOT / "library.zip").read(relative)
+        return _bundled_path(relative).read_bytes()
+    except (OSError, KeyError, zipfile.BadZipFile) as error:
+        raise OSError("Could not read this bundled image.") from error
+
+
 @lru_cache(maxsize=1)
 def _catalog() -> dict[str, Any]:
     try:
-        manifest = json.loads((_ROOT / "manifest.json").read_text(encoding="utf-8"))
+        compressed = _ROOT / "manifest.json.gz"
+        if compressed.is_file():
+            manifest = json.loads(gzip.decompress(compressed.read_bytes()))
+        else:
+            manifest = json.loads((_ROOT / "manifest.json").read_text(encoding="utf-8"))
         items = []
         for entry in manifest["items"]:
             items.append(
@@ -304,9 +329,6 @@ def _catalog() -> dict[str, Any]:
                     "name": entry["name"],
                     "source": entry["source"],
                     "tags": entry["tags"],
-                    "thumbnail": artwork.data_url(
-                        "image/png", _bundled_path(entry["thumbnail"]).read_bytes()
-                    ),
                     "attribution": entry["attribution"],
                 }
             )
@@ -322,15 +344,67 @@ def _catalog() -> dict[str, Any]:
             "items": items,
             "licenses": licenses,
             "files": {entry["id"]: entry["file"] for entry in manifest["items"]},
+            "thumbnails": {
+                entry["id"]: entry["thumbnail"] for entry in manifest["items"]
+            },
+            "index": {entry["id"]: entry for entry in items},
+            "search": {
+                entry["id"]: " ".join(
+                    [entry["name"], entry["source"], *entry["tags"]]
+                ).casefold()
+                for entry in items
+            },
         }
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, EOFError, ValueError, KeyError, TypeError) as error:
         raise ValueError("Could not read the bundled free image collection.") from error
 
 
 def catalog() -> dict[str, Any]:
-    """Return the bundled offline images, thumbnails, and license texts."""
+    """Return the bundled offline image metadata and license texts."""
     data = _catalog()
     return copy.deepcopy({"items": data["items"], "licenses": data["licenses"]})
+
+
+def bundled_page(
+    allowed: dict[str, str], query: str, page: int, size: int
+) -> dict[str, Any]:
+    """Search offline metadata and load thumbnails for a single page."""
+    data = _catalog()
+    words = query.casefold().split()
+    matches = [
+        item
+        for item in data["items"]
+        if item["source"] in allowed
+        and all(word in data["search"][item["id"]] for word in words)
+    ]
+    pages = max(1, (len(matches) + size - 1) // size)
+    page = min(page, pages - 1)
+    items = []
+    try:
+        for item in matches[page * size : (page + 1) * size]:
+            path = data["thumbnails"][item["id"]]
+            mime = "image/svg+xml" if path.endswith(".svg") else "image/png"
+            items.append(
+                {
+                    **copy.deepcopy(item),
+                    "repository": allowed[item["source"]],
+                    "thumbnail": artwork.data_url(mime, _bundled_read(path)),
+                }
+            )
+    except OSError as error:
+        raise ValueError("Could not read the bundled free image collection.") from error
+    return {"items": items, "total": len(matches), "pages": pages, "page": page}
+
+
+def bundled_metadata(identifier: str) -> dict[str, Any] | None:
+    """Return metadata for one bundled image."""
+    item = _catalog()["index"].get(identifier)
+    return copy.deepcopy(item) if item is not None else None
+
+
+def bundled_licenses() -> list[dict[str, Any]]:
+    """Return the license texts for the bundled collections."""
+    return copy.deepcopy(_catalog()["licenses"])
 
 
 def _meta(info: dict[str, Any], key: str) -> str:
@@ -944,9 +1018,9 @@ def get_image(body: dict[str, Any]) -> dict[str, Any]:
     identifier = body["id"]
     bundled = _catalog()
     if identifier in bundled["files"]:
-        item = next(entry for entry in bundled["items"] if entry["id"] == identifier)
+        item = bundled["index"][identifier]
         try:
-            data = _bundled_path(bundled["files"][identifier]).read_bytes()
+            data = _bundled_read(bundled["files"][identifier])
         except OSError as error:
             raise ValueError("Could not read this bundled image.") from error
         asset = artwork.import_artwork(

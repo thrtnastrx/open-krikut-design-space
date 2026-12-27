@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.12.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Expanded the offline Free images library to 14,739 images from Fluent Emoji, Noto Emoji, Tabler Icons, and Openclipart, with licenses and faster paginated browsing."
+      ]
+    }
+  },
+  {
     "version": "0.11.1",
     "date": "2026-12-27",
     "changes": {

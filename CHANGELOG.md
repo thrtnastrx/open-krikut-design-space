@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.12.0] - 2026-12-27
+
+### Added
+
+- Expanded the offline Free images library to 14,739 images from Fluent Emoji, Noto Emoji, Tabler Icons, and Openclipart, with licenses and faster paginated browsing.
+
 ## [0.11.1] - 2026-12-27
 
 ### Fixed

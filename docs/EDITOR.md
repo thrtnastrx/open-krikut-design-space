@@ -137,7 +137,7 @@ the printer before starting another job.
 - **Merge into sticker:** Combine selected objects into one sticker with a shared border. Separated objects can be joined with connecting bridges. **Unmerge** restores the original objects.
 - **Warp:** Apply arc, wave, flag, bulge, pinch, twist, or perspective effects.
 - **Monogram:** Create monograms with one to three letters in five styles.
-- **Curved text:** Curve text and adjust letter spacing. The font menu displays each font name in that font.
+- **Curved text:** Curve text upward or downward and adjust letter spacing. The selection controls sit outside the curved text. The font menu displays each font name in that font.
 - **Crop:** Crop an image by dragging or entering percentages. The original image is retained.
 - **Photo & pattern fill:** Fill shapes and text with a photo or a repeating pattern.
 - **Split into colors:** Separate an image into up to nine recolorable, grouped layers.
@@ -149,7 +149,7 @@ the printer before starting another job.
 
 ## Free images
 
-**Free images** includes offline collections from Microsoft Fluent Emoji, Google Noto Emoji, Tabler Icons, and Openclipart. Their licenses are available through **Licenses** in that dialog. Wikimedia Commons and The Metropolitan Museum of Art provide optional online searches for public-domain and CC0 images. Online searches run only when requested.
+**Free images** includes offline collections from Microsoft Fluent Emoji, Google Noto Emoji, Tabler Icons, and Openclipart. Search all included images or choose a collection, and use **Previous** and **Next** to browse 24 images at a time. Their licenses are available through **Licenses** in that dialog. Wikimedia Commons and The Metropolitan Museum of Art provide optional online searches for public-domain and CC0 images. Online searches run only when requested.
 
 Added images are embedded in the project with their source, creator, and license, so saved projects reopen offline.
 

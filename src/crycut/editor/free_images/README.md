@@ -1,9 +1,19 @@
 # Free images
 
-This directory contains a curated offline collection of sticker artwork.
+This directory contains the offline sticker artwork collection.
+`library.zip` contains normalized SVG images and PNG thumbnails where needed.
+Small SVG images are also used as their own thumbnails.
+
 The SVG files were normalized by removing metadata and editor-specific content,
 converting CSS to presentation attributes, and replacing `currentColor` with an
-explicit dark color. PNG thumbnails were rendered from those SVG files.
+explicit dark color.
 
-`manifest.json` records the original source page, creator, and license of each
+`manifest.json.gz` records the original source page, creator, and license of each
 image. Full license texts are in `licenses/`.
+
+Collections:
+
+- Microsoft Fluent Emoji: 3,145 images
+- Google Noto Emoji: 4,095 images
+- Tabler Icons: 6,626 images
+- Openclipart: 873 images
