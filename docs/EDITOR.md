@@ -19,7 +19,13 @@ another port, `--data-dir` to choose where projects are stored, or
 - Add text, rectangles, ellipses, triangles, stars, hearts, and hexagons.
 - Drag objects to move them. Use the corner handles to resize and the round
   handle to rotate, or enter exact values in the Object panel.
-- Use Layers to reorder, hide, or lock objects.
+- Use Layers to reorder, hide, or lock objects. Drag a layer name above or below
+  another layer; the line shows where it will be placed. The top of the list is
+  the front of the sheet. Dragging a grouped layer moves its whole group.
+  Option/Alt-drag a grouped layer, or select it individually first, to move only
+  that layer. Dragging one of several selected layers moves the selection.
+  Locked layers cannot be dragged, but other layers can be placed above or below
+  them. Undo and redo apply to layer reordering.
 - Duplicate with Ctrl/Cmd+D and delete with Delete or Backspace.
 - Undo with Ctrl/Cmd+Z and redo with Ctrl/Cmd+Shift+Z.
 - **Auto arrange** lays out visible objects with the selected spacing, margin,

@@ -61,6 +61,12 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 
 #layers .layer-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; border: 0; background: transparent; padding: 5px; }
 #layers .layer-toggle { border: 0; background: transparent; padding: 4px; font-size: 11px; color: #52636a; }
 #layers li.hidden-layer .layer-name { opacity: .5; }
+#layers .layer-name { cursor: grab; user-select: none; -webkit-user-select: none; }
+#layers li.locked-layer .layer-name { cursor: default; }
+#layers li.layer-dragging { opacity: .45; background: #e0f1ed; }
+body.reordering-layers, body.reordering-layers * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+#layer-drop-indicator { position: fixed; height: 3px; transform: translateY(-50%); background: #087f78; border-radius: 2px; pointer-events: none; z-index: 30; }
+#layer-drop-indicator::before { content: ""; position: absolute; left: -3px; top: -3px; width: 9px; height: 9px; border: 2px solid #087f78; border-radius: 50%; background: #f8f9f9; }
 .layer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 9px; }
 .layer-actions button { padding: 6px 3px; font-size: 11px; }
 .workspace {

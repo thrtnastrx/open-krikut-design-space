@@ -512,9 +512,13 @@ function sync() {
   [...doc.objects].reverse().forEach((item) => {
     const li = el("li", {class: ((item.id === selected || (multiSelection.includes(selected) && multiSelection.includes(item.id)) ? "selected " : "")) + (item.hidden ? "hidden-layer" : "")});
     li.dataset.id = item.id;
+    if (item.locked) li.classList.add("locked-layer");
     li.append(
       el("button", {
-        class: "layer-name", title: item.name,
+        class: "layer-name",
+        title: item.locked ? `${item.name} — locked` :
+          item.groups && item.groups.length ? `${item.name} — drag to reorder the group; Option/Alt-drag to move only this layer` :
+          `${item.name} — drag to reorder`,
         onclick: (e) => {
           if (e.shiftKey || e.metaKey || e.ctrlKey) toggleSelection(item, e.altKey);
           else setSelection(groupMembers(item, e.altKey).map((member) => member.id));

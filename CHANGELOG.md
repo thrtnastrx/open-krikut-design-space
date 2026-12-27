@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.13.0] - 2026-12-27
+
+### Added
+
+- Drag and drop layers in the Layers panel to reorder objects, selections, and groups, with undo and redo.
+
 ## [0.12.0] - 2026-12-27
 
 ### Added

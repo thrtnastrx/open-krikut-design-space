@@ -123,6 +123,8 @@ def test_static_files_and_request_protection(editor):
     status, page = request(editor, "/")
     assert status == 200 and editor.token.encode() in page
     assert request(editor, "/editor.js")[0] == 200
+    assert b"/layers.js" in page
+    assert request(editor, "/layers.js")[0] == 200
     assert request(editor, "/editor.css")[0] == 200
     assert request(editor, "/../pyproject.toml")[0] == 404
     assert (

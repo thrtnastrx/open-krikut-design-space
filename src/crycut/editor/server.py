@@ -58,6 +58,7 @@ STATIC_FILES = {
     "/background.js": ("background.js", "text/javascript; charset=utf-8"),
     "/macos.js": ("macos.js", "text/javascript; charset=utf-8"),
     "/design.js": ("design.js", "text/javascript; charset=utf-8"),
+    "/layers.js": ("layers.js", "text/javascript; charset=utf-8"),
     "/artwork-design.js": ("artwork-design.js", "text/javascript; charset=utf-8"),
     "/design-tools.js": ("design-tools.js", "text/javascript; charset=utf-8"),
     "/templates.js": ("templates.js", "text/javascript; charset=utf-8"),
