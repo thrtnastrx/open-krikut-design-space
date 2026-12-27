@@ -67,7 +67,6 @@ SVG_ELEMENTS = {
     "image",
 }
 TYPES = {"rect", "ellipse", "triangle", "star", "heart", "polygon", "text", "image"}
-FONTS = {"Arial", "Georgia", "Courier New", "Verdana", "Trebuchet MS"}
 
 
 def decode(value: Any, limit: int = MAX_IMPORT) -> bytes:
@@ -239,7 +238,7 @@ def open_raster(data: bytes) -> Image.Image:
         raise ValueError("Cannot read this image") from error
 
 
-def import_artwork(name: Any, encoded: Any) -> JsonObject:
+def import_artwork(name: Any, encoded: Any, page: Any = None) -> JsonObject:
     """Validate an imported file and return an embeddable editor asset."""
     if not isinstance(name, str) or not name:
         raise ValueError("Missing file name")
@@ -255,8 +254,15 @@ def import_artwork(name: Any, encoded: Any) -> JsonObject:
             "opaque": False,
             "warnings": warnings,
         }
-    if suffix not in (".png", ".jpg", ".jpeg"):
-        raise ValueError("Use a PNG, JPEG, or SVG file")
+    from . import macos_tools
+
+    if suffix in macos_tools.EXTRA_IMAGES or suffix == ".pdf":
+        converted = macos_tools.convert(data, suffix, page)
+        if isinstance(converted, dict):
+            return {"pdf": True, "pages": converted["pages"]}
+        data = converted
+    elif suffix not in (".png", ".jpg", ".jpeg"):
+        raise ValueError("Use a PNG, JPEG, SVG, HEIC, or PDF file")
     image = open_raster(data)
     output = io.BytesIO()
     image.save(output, format="PNG")
@@ -322,7 +328,7 @@ def validate_project(value: Any) -> JsonObject:
     number(value.get("spacing"), "Spacing", 0, 30)
     number(value.get("margin"), "Margin", 0, 30)
     assets, objects = value.get("assets"), value.get("objects")
-    if not isinstance(assets, dict) or len(assets) > 200:
+    if not isinstance(assets, dict) or len(assets) > 400:
         raise ValueError("Invalid project images")
     if not isinstance(objects, list) or len(objects) > 200:
         raise ValueError("A project can contain up to 200 objects")
@@ -383,12 +389,28 @@ def validate_project(value: Any) -> JsonObject:
             mask_id = obj["mask"]
             if kind != "image" or not isinstance(mask_id, str) or mask_id not in masks:
                 raise ValueError("An object refers to a missing image mask")
+        if "effect" in obj:
+            from .macos_tools import effect_settings
+
+            effect = obj["effect"]
+            if kind != "image" or not isinstance(effect, dict):
+                raise ValueError("Invalid image effects")
+            effect_settings(effect)
+            effect_asset = effect.get("asset")
+            if not isinstance(effect_asset, str) or effect_asset not in assets:
+                raise ValueError("An image object refers to missing effect artwork")
         if kind == "text":
             text = obj.get("text")
             if not isinstance(text, str) or not text.strip() or len(text) > 500:
                 raise ValueError("Text must contain 1 to 500 characters")
             font = obj.get("font")
-            if not isinstance(font, str) or font not in FONTS:
+            # Keep fonts that are missing on this computer so projects remain portable.
+            if (
+                not isinstance(font, str)
+                or not font.strip()
+                or len(font) > 200
+                or any(ord(c) < 32 or c in '"\\;{}<>' for c in font)
+            ):
                 raise ValueError("Unsupported font")
             if obj.get("align") not in ("left", "center", "right"):
                 raise ValueError("Invalid text alignment")

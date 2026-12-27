@@ -39,6 +39,9 @@ def unavailable_reason() -> str | None:
 
 
 def _helper() -> Path:
+    bundled = os.environ.get("CRYCUT_BUNDLED_HELPERS")
+    if bundled and (Path(bundled) / "crycut-background").is_file():
+        return Path(bundled) / "crycut-background"
     digest = hashlib.sha256(_SOURCE.read_bytes()).hexdigest()
     cache = Path.home() / "Library" / "Caches" / "crycut"
     target = cache / f"background-helper-{digest}"

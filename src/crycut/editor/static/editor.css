@@ -173,3 +173,16 @@ dialog.background-dialog { width: min(1000px, 96vw); }
   .bg-toolbar button { padding: 5px 7px; }
   .bg-options input[type=range] { width: 100px; }
 }
+
+.mac-import-tools, .mac-image-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.mac-import-tools button, .mac-image-tools button { padding: 6px 3px; font-size: 12px; white-space: normal; }
+.mac-preview {
+  display: block; width: 100%; height: min(45vh, 360px); object-fit: contain;
+  border: 1px solid #cbd4d6; border-radius: 6px;
+  background-color: #fff;
+  background-image: conic-gradient(#d9dee0 25%, transparent 0 50%, #d9dee0 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+.effect-sliders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.effect-sliders input { padding: 0; accent-color: #087f78; }
+#p-font { max-width: 100%; }

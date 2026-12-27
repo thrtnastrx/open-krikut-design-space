@@ -14,7 +14,8 @@ another port, `--data-dir` to choose where projects are stored, or
 ## Editing
 
 - Import PNG, JPEG, and SVG files with the import button or by dragging files
-  onto the workspace.
+  onto the workspace. On macOS, you can also import HEIC, HEIF, WebP, TIFF, and
+  selected pages of a PDF.
 - Add text, rectangles, ellipses, triangles, stars, hearts, and hexagons.
 - Drag objects to move them. Use the corner handles to resize and the round
   handle to rotate, or enter exact values in the Object panel.
@@ -48,6 +49,56 @@ discard the changes. The original image remains in the saved project, and
 undo, redo, and **Reset to original** can restore it. Set **Cut border (mm)** to
 0 to cut along the visible subject, or use a larger border for a sticker edge.
 Interior holes are still not cut.
+
+## macOS tools
+
+On macOS 14 or later, the editor includes these tools in both the browser and
+the Mac app:
+
+- **Fonts:** the Font menu lists installed font families. On Linux, it lists
+  fonts reported by `fc-list` when that command is available.
+- **Image effects:** select an image to apply filters and adjust brightness,
+  contrast, and saturation. The original image and any background mask are
+  preserved. **Reset** restores the original appearance.
+- **QR code:** create a QR code from text or a link.
+- **Recognize text:** read text from the selected image with Apple Vision, then
+  copy it or add it as editable text.
+- **Image Playground:** generate an image from a description or a selected image.
+  This requires macOS 15.1 or later and Apple Intelligence.
+- **Photos:** choose images with the system photo picker. The editor receives
+  only the selected images.
+- **iPhone or iPad:** use Continuity Camera to take a photo, scan a document, or
+  add a sketch from a nearby device.
+
+The browser editor builds the required native helpers on first use with Apple
+Command Line Tools. Saved projects include converted images and rendered effects,
+so they can also be opened on Linux.
+
+## Mac app
+
+Build the standalone app from the crycut directory:
+
+```bash
+.venv/bin/python scripts/build_macos_app.py
+open dist/crycut.app
+```
+
+The app is created at `dist/crycut.app` and includes Python, the editor's
+dependencies, and prebuilt native helpers. It is signed locally and is intended
+for this Mac. The build does not copy it to Applications.
+
+When the original crycut directory still exists, the app uses that directory's
+`editor-data/` and `config/printer.json`, sharing saved projects and printer
+settings with the browser editor. If the app is moved to another Mac without
+that directory, it stores its data in `~/Library/Application Support/crycut`.
+The app keeps its own draft. To transfer an unsaved browser design, choose
+**Open → Download current project** in the browser and open that file in the app.
+
+To run the app with separate data and physical printing disabled:
+
+```bash
+open -n dist/crycut.app --args --data-dir /path/to/test-data --disable-printing
+```
 
 ## Saving and exporting
 

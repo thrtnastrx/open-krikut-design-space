@@ -193,7 +193,7 @@ function imageSource(o) {
   if (!o.mask) return base;
   const mask = maskPool.get(o.mask);
   if (!mask) return base;
-  const key = `${o.asset}:${o.removeWhite}`;
+  const key = `${o.asset}:${o.removeWhite}:${o.effect ? o.effect.asset : ""}`;
   if (!mask.rendered.has(key)) {
     const asset = assetPool.get(o.asset);
     const c = document.createElement("canvas");
@@ -211,7 +211,32 @@ function imageSource(o) {
   return mask.rendered.get(key);
 }
 
+function layoutKey(o) {
+  return `${o.asset}:${o.removeWhite}:${o.effect ? o.effect.asset : ""}`;
+}
+
 function baseImageSource(o, entry) {
+  if (o.effect && images.has(o.effect.asset)) {
+    const effected = images.get(o.effect.asset);
+    if (!o.removeWhite) return effected.image;
+    if (!effected.cleared || effected.clearedFor !== o.asset) {
+      const original = baseImageSource({...o, effect: undefined}, entry);
+      const c = document.createElement("canvas");
+      c.width = original.width;
+      c.height = original.height;
+      const g = c.getContext("2d");
+      g.drawImage(effected.image, 0, 0, c.width, c.height);
+      const result = g.getImageData(0, 0, c.width, c.height);
+      const cleared = original.getContext("2d").getImageData(0, 0, c.width, c.height);
+      for (let i = 3; i < result.data.length; i += 4) {
+        result.data[i] = cleared.data[i];
+      }
+      g.putImageData(result, 0, 0);
+      effected.cleared = c;
+      effected.clearedFor = o.asset;
+    }
+    return effected.cleared;
+  }
   if (!o.removeWhite) return entry.image;
   if (!entry.cleared) {
     const c = document.createElement("canvas");
@@ -289,7 +314,7 @@ function layoutExtent(o) {
   const mask = maskPool.get(o.mask);
   const source = imageSource(o);
   if (!mask || !source) return {...extent(o), dx: 0, dy: 0};
-  const key = `${o.asset}:${o.removeWhite}`;
+  const key = layoutKey(o);
   if (!mask.bounds.has(key)) {
     const {width, height} = source;
     const data = source.getContext("2d").getImageData(0, 0, width, height).data;
@@ -499,6 +524,7 @@ function sync() {
     $("paint-fields").hidden = o.type === "image";
     $("stroke-field").hidden = o.type === "text";
     $("radius-field").hidden = o.type !== "rect";
+    if (o.type === "text" && typeof ensureFontOption === "function") ensureFontOption(o.font);
     for (const key of ["name", "text", "font", "align", "x", "y", "w", "h", "rotation", "fill", "stroke", "strokeWidth", "radius"]) {
       const input = $("p-" + key);
       if (input && o[key] !== undefined) {
@@ -900,20 +926,19 @@ async function importFiles(files) {
       if (!canAdd()) return;
       if (file.size > 15 * 1024 * 1024) throw new Error(`${file.name} is larger than 15 MB.`);
       const url = await readFile(file);
-      const asset = await api("/api/import", {name: file.name, data: url.split(",")[1] || ""});
-      const id = uid();
-      await loadImage(id, asset);
-      assetPool.set(id, asset);
-      const scale = 40 / Math.max(asset.width, asset.height);
-      const o = makeObject("image", {
-        name: file.name.replace(/\.[^.]+$/, "").slice(0, 120) || "Image",
-        asset: id,
-        w: clamp(asset.width * scale, .5, 500),
-        h: clamp(asset.height * scale, .5, 500)
-      });
-      addObject(o);
-      for (const warning of asset.warnings || []) toast(warning, true);
-      if (asset.opaque) toast("This image has an opaque background. Use “Remove background” to cut around its contents.");
+      const data = url.split(",")[1] || "";
+      const asset = await api("/api/import", {name: file.name, data});
+      const name = file.name.replace(/\.[^.]+$/, "").slice(0, 120) || "Image";
+      if (asset.pdf) {
+        const pages = await choosePDFPages(file.name, asset.pages);
+        for (const page of pages) {
+          if (!canAdd()) break;
+          const rendered = await api("/api/import", {name: file.name, data, page});
+          await addImportedAsset(rendered, asset.pages > 1 ? `${name.slice(0, 105)} ${page + 1}` : name);
+        }
+        return;
+      }
+      await addImportedAsset(asset, name);
     });
   }
 }
@@ -922,7 +947,10 @@ function serializeProject() {
   const assets = {};
   const masks = {};
   for (const o of doc.objects) {
-    if (o.type === "image") assets[o.asset] = assetPool.get(o.asset);
+    if (o.type === "image") {
+      assets[o.asset] = assetPool.get(o.asset);
+      if (o.effect) assets[o.effect.asset] = assetPool.get(o.effect.asset);
+    }
     if (o.mask) masks[o.mask] = maskPool.get(o.mask).src;
   }
   const project = {...JSON.parse(state()), assets};
@@ -956,6 +984,7 @@ async function loadProject(project, storedName = null) {
     if (o.type !== "image") return o;
     const copy = {...o, asset: mapping.get(o.asset)};
     if (o.mask) copy.mask = maskMapping.get(o.mask);
+    if (o.effect) copy.effect = {...o.effect, asset: mapping.get(o.effect.asset)};
     return copy;
   });
   doc = next;
@@ -968,6 +997,13 @@ async function loadProject(project, storedName = null) {
 }
 
 function download(blob, name) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.crycut) {
+    attempt(async () => {
+      const url = await readFile(blob);
+      await nativeRequest("save-file", {name, data: url.split(",")[1] || ""});
+    });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = el("a", {href: url, download: name});
   document.body.append(a);
@@ -1381,6 +1417,10 @@ async function pollJob() {
 /* ---------- Browser draft recovery ---------- */
 
 function draftDB(mode, value) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.crycut) {
+    return nativeRequest(mode === "readonly" ? "draft-read" : "draft-write",
+      mode === "readonly" ? {} : {draft: value}).then((reply) => reply.draft);
+  }
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("crycut-editor", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("drafts");

@@ -39,7 +39,9 @@ async function openBackgroundEditor() {
 
   const originalCanvas = maskCanvas(width, height);
   const originalCtx = originalCanvas.getContext("2d", {willReadFrequently: true});
-  originalCtx.drawImage(entry.image, 0, 0, width, height);
+  const displayed = target.effect && images.has(target.effect.asset)
+    ? images.get(target.effect.asset).image : entry.image;
+  originalCtx.drawImage(displayed, 0, 0, width, height);
   const original = originalCtx.getImageData(0, 0, width, height);
   const count = width * height;
   let mask = new Uint8Array(count).fill(255);
@@ -55,9 +57,16 @@ async function openBackgroundEditor() {
   }
   if (existing) mask = readMask(existing.image);
   if (target.removeWhite) {
+    let whiteSource = original.data;
+    if (displayed !== entry.image) {
+      const c = maskCanvas(width, height);
+      const g = c.getContext("2d", {willReadFrequently: true});
+      g.drawImage(entry.image, 0, 0, width, height);
+      whiteSource = g.getImageData(0, 0, width, height).data;
+    }
     for (let i = 0; i < count; i++) {
       const p = i * 4;
-      const low = Math.min(original.data[p], original.data[p + 1], original.data[p + 2]);
+      const low = Math.min(whiteSource[p], whiteSource[p + 1], whiteSource[p + 2]);
       if (low >= 245) mask[i] = 0;
       else if (low > 225) mask[i] = Math.round(mask[i] * (245 - low) / 20);
     }

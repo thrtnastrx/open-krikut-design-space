@@ -79,7 +79,8 @@ For connection setup and troubleshooting, see [Bluetooth setup](docs/BLUETOOTH.m
 Run `uv run crycut editor` and open `http://127.0.0.1:8788/` to design, arrange,
 save, export, and print sticker sheets in a local browser. The editor renders
 imported SVG files in the browser and does not require Inkscape. See the
-[editor guide](docs/EDITOR.md).
+[editor guide](docs/EDITOR.md). On macOS, the same editor can also run as a
+[standalone Mac app](docs/EDITOR.md#mac-app).
 
 ## Commands
 

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/editor.css">
   <script src="/editor.js" defer></script>
   <script src="/background.js" defer></script>
+  <script src="/macos.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -47,6 +48,12 @@
         <h2>Add to sheet</h2>
         <button id="import" class="wide import-button">Import PNG, JPEG or SVG</button>
         <input id="import-file" type="file" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" multiple hidden>
+        <div id="mac-import-tools" class="mac-import-tools" hidden>
+          <button id="import-photos" type="button">Photos</button>
+          <button id="import-device" type="button">iPhone or iPad</button>
+          <button id="image-playground" type="button">Image Playground</button>
+          <button id="add-qr" type="button">QR code</button>
+        </div>
         <input id="project-file" type="file" accept=".json,.crycut" hidden>
         <div class="tool-grid">
           <button data-add="text"><span class="glyph">T</span>Text</button>
@@ -125,6 +132,10 @@
           </div>
           <div id="image-fields">
             <button id="remove-background" class="wide primary" type="button">Remove background</button>
+            <div id="mac-image-tools" class="mac-image-tools" hidden>
+              <button id="image-effects" type="button">Image effects</button>
+              <button id="recognize-text" type="button">Recognize text</button>
+            </div>
             <label class="check"><input type="checkbox" id="p-removeWhite"> Remove white background</label>
           </div>
         </fieldset>

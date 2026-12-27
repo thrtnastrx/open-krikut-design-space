@@ -36,6 +36,7 @@ from ..sheets import MAX_COPIES, PrintSheet
 from ..simulation import PlaybackClock, simulate
 from ..status import describe_alerts, read_status
 from ..transport import Client, resolve_rfcomm_channel
+from . import macos_tools
 from .artwork import (
     data_url,
     import_artwork,
@@ -54,6 +55,7 @@ STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
     "/background.js": ("background.js", "text/javascript; charset=utf-8"),
+    "/macos.js": ("macos.js", "text/javascript; charset=utf-8"),
     "/editor.css": ("editor.css", "text/css; charset=utf-8"),
 }
 
@@ -613,6 +615,10 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path == "/api/job":
             self._json(200, editor.job_status())
+        elif path == "/api/capabilities":
+            self._json(200, {"macos": macos_tools.available()})
+        elif path == "/api/fonts":
+            self._json(200, {"fonts": macos_tools.fonts()})
         elif path == "/api/background":
             reason = unavailable_reason()
             self._json(200, {"automatic": reason is None, "message": reason})
@@ -647,7 +653,20 @@ class Handler(BaseHTTPRequestHandler):
     def _action(self, path: str, body: JsonObject) -> None:
         editor = cast(EditorServer, self.server).editor
         if path == "/api/import":
-            self._json(200, import_artwork(body.get("name"), body.get("data")))
+            self._json(
+                200,
+                import_artwork(body.get("name"), body.get("data"), body.get("page")),
+            )
+        elif path == "/api/effects":
+            self._json(200, macos_tools.effects(body))
+        elif path == "/api/qr":
+            self._json(200, macos_tools.qr(body))
+        elif path == "/api/ocr":
+            self._json(200, macos_tools.recognize(body))
+        elif path == "/api/native":
+            from ..macos_bundle import native_request
+
+            self._json(200, native_request(body))
         elif path == "/api/background":
             self._json(200, remove_background(body.get("image")))
         elif path == "/api/projects/save":

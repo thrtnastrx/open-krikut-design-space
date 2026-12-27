@@ -35,6 +35,9 @@ def _normalize(address: str) -> str:
 
 def _helper() -> Path:
     """Build the native helper once per source version and return its cached path."""
+    bundled = os.environ.get("CRYCUT_BUNDLED_HELPERS")
+    if bundled and (Path(bundled) / "crycut-bluetooth").is_file():
+        return Path(bundled) / "crycut-bluetooth"
     try:
         source = _SOURCE.read_bytes()
     except OSError as error:
