@@ -308,11 +308,79 @@ def settings(value: Any) -> JsonObject:
     """Validate sheet rendering settings."""
     if not isinstance(value, dict):
         raise ValueError("Invalid sheet settings")
-    return {
+    result: JsonObject = {
         "background": color(value.get("background"), "Background"),
         "border": number(value.get("border"), "Border", 0, 10),
         "borderColor": color(value.get("borderColor"), "Border color"),
     }
+    if "interiorCuts" in value:
+        if not isinstance(value["interiorCuts"], bool):
+            raise ValueError("Invalid interior cut setting")
+        if value["interiorCuts"]:
+            result["interiorCuts"] = True
+    return result
+
+
+def validate_object(
+    obj: Any, assets: dict[str, Any], masks: dict[str, Any], depth: int = 0
+) -> None:
+    """Validate one editor object, including nested merged artwork."""
+    if not isinstance(obj, dict):
+        raise ValueError("Invalid object in project")
+    kind = obj.get("type")
+    if not isinstance(kind, str) or kind not in TYPES:
+        raise ValueError("Unsupported object type")
+    if not isinstance(obj.get("name"), str) or len(obj["name"]) > 120:
+        raise ValueError("Invalid object name")
+    number(obj.get("x"), "Horizontal position", -500, 500)
+    number(obj.get("y"), "Vertical position", -500, 500)
+    number(obj.get("w"), "Object width", 0.5, 500)
+    number(obj.get("h"), "Object height", 0.5, 500)
+    number(obj.get("rotation"), "Rotation", -360, 360)
+    color(obj.get("fill"), "Fill")
+    color(obj.get("stroke"), "Outline color")
+    number(obj.get("strokeWidth"), "Outline width", 0, 10)
+    number(obj.get("opacity"), "Opacity", 0.05, 1)
+    number(obj.get("radius"), "Corner radius", 0, 100)
+    for flag in ("hidden", "locked", "bold", "italic", "removeWhite"):
+        if not isinstance(obj.get(flag), bool):
+            raise ValueError(f"Invalid object setting: {flag}")
+    if kind == "image":
+        asset_id = obj.get("asset")
+        if not isinstance(asset_id, str) or asset_id not in assets:
+            raise ValueError("An image object refers to missing artwork")
+    if "mask" in obj:
+        mask_id = obj["mask"]
+        if kind != "image" or not isinstance(mask_id, str) or mask_id not in masks:
+            raise ValueError("An object refers to a missing image mask")
+    if "effect" in obj:
+        from .macos_tools import effect_settings
+
+        effect = obj["effect"]
+        if kind != "image" or not isinstance(effect, dict):
+            raise ValueError("Invalid image effects")
+        effect_settings(effect)
+        effect_asset = effect.get("asset")
+        if not isinstance(effect_asset, str) or effect_asset not in assets:
+            raise ValueError("An image object refers to missing effect artwork")
+    if kind == "text":
+        text = obj.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > 500:
+            raise ValueError("Text must contain 1 to 500 characters")
+        font = obj.get("font")
+        # Keep fonts that are missing on this computer so projects remain portable.
+        if (
+            not isinstance(font, str)
+            or not font.strip()
+            or len(font) > 200
+            or any(ord(c) < 32 or c in '"\\;{}<>' for c in font)
+        ):
+            raise ValueError("Unsupported font")
+        if obj.get("align") not in ("left", "center", "right"):
+            raise ValueError("Invalid text alignment")
+    from .design import validate_design
+
+    validate_design(obj, assets, masks, depth)
 
 
 def validate_project(value: Any) -> JsonObject:
@@ -363,55 +431,9 @@ def validate_project(value: Any) -> JsonObject:
         if not isinstance(identifier, str) or not identifier or identifier in seen:
             raise ValueError("Invalid or duplicate object identifier")
         seen.add(identifier)
-        kind = obj.get("type")
-        if not isinstance(kind, str) or kind not in TYPES:
-            raise ValueError("Unsupported object type")
-        if not isinstance(obj.get("name"), str) or len(obj["name"]) > 120:
-            raise ValueError("Invalid object name")
-        number(obj.get("x"), "Horizontal position", -500, 500)
-        number(obj.get("y"), "Vertical position", -500, 500)
-        number(obj.get("w"), "Object width", 0.5, 500)
-        number(obj.get("h"), "Object height", 0.5, 500)
-        number(obj.get("rotation"), "Rotation", -360, 360)
-        color(obj.get("fill"), "Fill")
-        color(obj.get("stroke"), "Outline color")
-        number(obj.get("strokeWidth"), "Outline width", 0, 10)
-        number(obj.get("opacity"), "Opacity", 0.05, 1)
-        number(obj.get("radius"), "Corner radius", 0, 100)
-        for flag in ("hidden", "locked", "bold", "italic", "removeWhite"):
-            if not isinstance(obj.get(flag), bool):
-                raise ValueError(f"Invalid object setting: {flag}")
-        if kind == "image":
-            asset_id = obj.get("asset")
-            if not isinstance(asset_id, str) or asset_id not in assets:
-                raise ValueError("An image object refers to missing artwork")
-        if "mask" in obj:
-            mask_id = obj["mask"]
-            if kind != "image" or not isinstance(mask_id, str) or mask_id not in masks:
-                raise ValueError("An object refers to a missing image mask")
-        if "effect" in obj:
-            from .macos_tools import effect_settings
+        validate_object(obj, assets, masks)
+    from .design import validate_attribution
 
-            effect = obj["effect"]
-            if kind != "image" or not isinstance(effect, dict):
-                raise ValueError("Invalid image effects")
-            effect_settings(effect)
-            effect_asset = effect.get("asset")
-            if not isinstance(effect_asset, str) or effect_asset not in assets:
-                raise ValueError("An image object refers to missing effect artwork")
-        if kind == "text":
-            text = obj.get("text")
-            if not isinstance(text, str) or not text.strip() or len(text) > 500:
-                raise ValueError("Text must contain 1 to 500 characters")
-            font = obj.get("font")
-            # Keep fonts that are missing on this computer so projects remain portable.
-            if (
-                not isinstance(font, str)
-                or not font.strip()
-                or len(font) > 200
-                or any(ord(c) < 32 or c in '"\\;{}<>' for c in font)
-            ):
-                raise ValueError("Unsupported font")
-            if obj.get("align") not in ("left", "center", "right"):
-                raise ValueError("Invalid text alignment")
+    for asset in assets.values():
+        validate_attribution(asset)
     return value

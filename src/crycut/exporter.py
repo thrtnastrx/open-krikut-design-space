@@ -9,11 +9,23 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
 
-from .geometry import TRACE_PX_PER_MM, trace_alpha
+from .geometry import (
+    TRACE_PX_PER_MM,
+    nested_border_order,
+    trace_alpha,
+    trace_with_holes,
+)
 from .models import PlacementProfile
 from .placement import pixel_path
 from .plt import make_paths_plt
-from .rendering import load_design, print_svg, render_raster, render_svg, tag
+from .rendering import (
+    load_design,
+    print_svg,
+    render_raster,
+    render_raster_with_holes,
+    render_svg,
+    tag,
+)
 
 
 def export(
@@ -25,6 +37,7 @@ def export(
     border: float = 0,
     border_color: str = "#ffffff",
     replace: bool = False,
+    interior_cuts: bool = False,
 ) -> int:
     """Render and validate a complete export before replacing project files."""
     source_bytes = source.read_bytes()
@@ -88,13 +101,26 @@ def export(
             render_svg(trace_svg, tmp / "trace.png", *size)
             with Image.open(tmp / "trace.png") as trace:
                 alpha = trace.convert("RGBA").getchannel("A")
-        paths = trace_alpha(alpha, border)
+        paths = (
+            trace_with_holes(alpha, border)
+            if interior_cuts
+            else trace_alpha(alpha, border)
+        )
         plt = make_paths_plt(paths, profile)
         borders = paths if border else []
         render_path = tmp / "sheet-print.svg"
         if raster:
             assert rgba is not None
-            image = render_raster(rgba, profile, background, borders, border_color)
+            if interior_cuts and borders:
+                image = render_raster_with_holes(
+                    rgba,
+                    profile,
+                    background,
+                    nested_border_order(borders),
+                    border_color,
+                )
+            else:
+                image = render_raster(rgba, profile, background, borders, border_color)
         else:
             assert art is not None
             ET.ElementTree(
@@ -125,6 +151,9 @@ def export(
                 for name in ("sheet-print.jpg", "sheet-cut.plt")
             },
         }
+        if interior_cuts:
+            report["interior_cuts"] = True
+            report["interior_cuts_verified"] = False
         (tmp / "export.json").write_text(json.dumps(report, indent=2) + "\n")
         if source.read_bytes() != source_bytes:
             raise ValueError(

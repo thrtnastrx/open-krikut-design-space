@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Open Krikut Design Space">
+<g id="icon">
+<rect width="256" height="256" rx="58" fill="#F06449"/>
+<g transform="rotate(-12 128 128)">
+  <path d="M77 43 H179 Q216 43 216 80 V145 L145 216 H77 Q40 216 40 179 V80 Q40 43 77 43Z" fill="#B94332" transform="translate(3 8)"/>
+  <path d="M77 43 H179 Q216 43 216 80 V145 L145 216 H77 Q40 216 40 179 V80 Q40 43 77 43Z" fill="#FFF8E9"/>
+  <path d="M80 56 H176 Q203 56 203 83 V139 L139 203 H80 Q53 203 53 176 V83 Q53 56 80 56Z" fill="#392653"/>
+  <path d="M124 76 C129 105 136 113 165 119 C136 125 129 133 124 162 C118 133 111 125 82 119 C111 113 118 105 124 76Z" fill="#FFD66B"/>
+  <path d="M216 145 L166 139 Q143 137 141 160 L145 216 Z" fill="#FFD66B"/>
+</g>
+</g>
+</svg>

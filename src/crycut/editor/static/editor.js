@@ -22,6 +22,7 @@ function blank() {
 }
 let doc = blank();
 let selected = null;
+let multiSelection = [];
 let undoStack = [], redoStack = [];
 let baseline = "";
 let savedState = "";
@@ -119,6 +120,10 @@ const measureCanvas = document.createElement("canvas");
 const measureCtx = measureCanvas.getContext("2d");
 
 function textLayout(o) {
+  if (typeof specialText === "function" && specialText(o)) {
+    const c = renderSpecialText(o);
+    return {lines: [], positions: [], left: 0, top: 0, width: c.width, height: c.height};
+  }
   measureCtx.font = font(o);
   const lines = o.text.split("\n");
   const lineHeight = 120;
@@ -265,29 +270,12 @@ function drawObject(c, o) {
   c.translate(o.x, o.y);
   c.rotate(o.rotation * Math.PI / 180);
   c.globalAlpha = o.opacity;
-  if (o.type === "image") {
-    const source = imageSource(o);
-    if (source) c.drawImage(source, -o.w / 2, -o.h / 2, o.w, o.h);
-  } else if (o.type === "text") {
-    const t = textLayout(o);
-    c.scale(o.w / t.width, o.h / t.height);
-    c.translate(-t.left - t.width / 2, -t.top - t.height / 2);
-    c.font = font(o);
-    c.textBaseline = "alphabetic";
-    c.textAlign = "left";
-    c.fillStyle = o.fill;
-    t.lines.forEach((line, i) => c.fillText(line, t.positions[i], i * 120));
-  } else {
-    shapePath(c, o);
-    c.fillStyle = o.fill;
-    c.fill();
-    if (o.strokeWidth > 0) {
-      c.strokeStyle = o.stroke;
-      c.lineWidth = o.strokeWidth;
-      c.lineJoin = "round";
-      c.stroke();
-    }
-  }
+  if (o.flipX || o.flipY) c.scale(o.flipX ? -1 : 1, o.flipY ? -1 : 1);
+  if (advancedArtwork(o)) {
+    const transform = c.getTransform();
+    const scale = Math.hypot(transform.a, transform.b) || 6;
+    c.drawImage(renderAdvanced(o, scale), -o.w / 2, -o.h / 2, o.w, o.h);
+  } else drawBaseArtwork(c, o);
   c.restore();
 }
 
@@ -310,7 +298,7 @@ function extent(o) {
 
 /* Bounds used for layout exclude transparent margins of masked images. */
 function layoutExtent(o) {
-  if (o.type !== "image" || !o.mask) return {...extent(o), dx: 0, dy: 0};
+  if (o.type !== "image" || !o.mask || o.crop || o.warp || o.flipX || o.flipY) return {...extent(o), dx: 0, dy: 0};
   const mask = maskPool.get(o.mask);
   const source = imageSource(o);
   if (!mask || !source) return {...extent(o), dx: 0, dy: 0};
@@ -391,7 +379,9 @@ function draw() {
   }
 
   const o = current();
-  if (o && !o.hidden) {
+  const multiple = multiSelection.length > 1 && multiSelection.includes(selected);
+  if (multiple || (typeof marquee !== "undefined" && marquee)) drawDesignSelection(scale, dpr);
+  if (o && !o.hidden && !multiple) {
     const h = handles(o);
     const px = dpr / scale;
     ctx.save();
@@ -448,7 +438,8 @@ function commit() {
 
 function changed() {
   revision++;
-  if (selected && !current()) selected = null;
+  multiSelection = multiSelection.filter((id) => doc.objects.some((o) => o.id === id));
+  if (selected && !current()) selected = multiSelection.length ? multiSelection[multiSelection.length - 1] : null;
   sync();
   schedulePreview();
   scheduleDraft();
@@ -457,7 +448,7 @@ function changed() {
 function restore(serialized) {
   doc = JSON.parse(serialized);
   baseline = serialized;
-  if (!current()) selected = null;
+  if (!current()) selected = multiSelection.find((id) => doc.objects.some((o) => o.id === id)) || null;
   changed();
 }
 function undo() {
@@ -494,13 +485,18 @@ function sync() {
   const list = $("layers");
   list.replaceChildren();
   [...doc.objects].reverse().forEach((item) => {
-    const li = el("li", {class: (item.id === selected ? "selected " : "") + (item.hidden ? "hidden-layer" : "")});
+    const li = el("li", {class: ((item.id === selected || (multiSelection.includes(selected) && multiSelection.includes(item.id)) ? "selected " : "")) + (item.hidden ? "hidden-layer" : "")});
     li.dataset.id = item.id;
     li.append(
       el("button", {
         class: "layer-name", title: item.name,
-        onclick: () => { selected = item.id; sync(); }
-      }, item.name),
+        onclick: (e) => {
+          if (e.shiftKey || e.metaKey || e.ctrlKey) toggleSelection(item, e.altKey);
+          else setSelection(groupMembers(item, e.altKey).map((member) => member.id));
+          if (!item.hidden || e.shiftKey || e.metaKey || e.ctrlKey) sync();
+          else { setSelection([item.id]); sync(); }
+        }
+      }, (item.groups && item.groups.length ? "▣ " : "") + item.name),
       el("button", {
         class: "layer-toggle", title: item.hidden ? "Show layer" : "Hide layer",
         "aria-label": `${item.hidden ? "Show" : "Hide"} ${item.name}`,
@@ -539,6 +535,7 @@ function sync() {
     $("s-" + key).value = String(doc[key]);
   }
   updateSaveState();
+  if (typeof syncDesign === "function") syncDesign();
   draw();
 }
 
@@ -592,24 +589,43 @@ function addType(type) {
 }
 
 function duplicate() {
-  const o = current();
-  if (!o || !canAdd()) return;
-  const copy = {...o, id: uid(), name: (o.name + " copy").slice(0, 120), locked: false};
-  copy.x = clamp(o.x + 4, -500, 500);
-  copy.y = clamp(o.y + 4, -500, 500);
-  doc.objects.splice(doc.objects.indexOf(o) + 1, 0, copy);
-  selected = copy.id;
+  const objects = selectionObjects();
+  if (!objects.length || !canAdd(objects.length)) return;
+  const copies = cloneObjects(objects, 4, 4);
+  copies.forEach((copy) => {
+    copy.name = (copy.name + " copy").slice(0, 120);
+    copy.locked = false;
+  });
+  const index = Math.max(...objects.map((o) => doc.objects.indexOf(o)));
+  doc.objects.splice(index + 1, 0, ...copies);
+  setSelection(copies.map((o) => o.id));
   commit();
 }
 function remove() {
-  const o = current();
-  if (!o) return;
-  if (o.locked) { toast("Unlock this layer before deleting it.", true); return; }
-  doc.objects = doc.objects.filter((item) => item.id !== o.id);
-  selected = null;
+  const objects = selectionObjects();
+  if (!objects.length) return;
+  if (objects.some((o) => o.locked)) { toast("Unlock this layer before deleting it.", true); return; }
+  const ids = new Set(objects.map((o) => o.id));
+  doc.objects = doc.objects.filter((item) => !ids.has(item.id));
+  setSelection([]);
   commit();
 }
 function moveLayer(delta) {
+  const chosen = selectionObjects();
+  if (chosen.length > 1) {
+    if (chosen.some((o) => o.locked)) return;
+    const ids = new Set(chosen.map((o) => o.id));
+    const indices = chosen.map((o) => doc.objects.indexOf(o));
+    if (delta > 0) indices.reverse();
+    for (const i of indices) {
+      const j = i + delta;
+      if (j >= 0 && j < doc.objects.length && !ids.has(doc.objects[j].id)) {
+        [doc.objects[i], doc.objects[j]] = [doc.objects[j], doc.objects[i]];
+      }
+    }
+    commit();
+    return;
+  }
   const o = current();
   if (!o || o.locked) return;
   const i = doc.objects.indexOf(o), j = i + delta;
@@ -664,7 +680,7 @@ function arrange() {
   const fixed = doc.objects.filter((o) => !o.hidden && o.locked);
   const movable = doc.objects.filter((o) => !o.hidden && !o.locked);
   if (!movable.length) return;
-  const result = pack(fixed, movable);
+  const result = packUnits(fixed, movable);
   if (!result) {
     toast("The objects don't fit on one sheet with the current spacing. Make them smaller or reduce spacing.", true);
     return;
@@ -675,23 +691,27 @@ function arrange() {
 }
 
 function repeatSelected() {
-  const o = current();
-  if (!o) return;
+  const objects = selectionObjects();
+  if (!objects.length) return;
   const count = Number($("fill-count").value);
   if (!Number.isInteger(count) || count < 2 || count > 100) {
     toast("Enter a total of 2 to 100 copies.", true);
     return;
   }
-  if (!canAdd(count - 1)) return;
-  const copies = Array.from({length: count - 1}, (_, i) => ({
-    ...o, id: uid(), locked: false, hidden: false,
-    name: `${o.name} ${i + 2}`.slice(0, 120)
-  }));
+  if (!canAdd((count - 1) * objects.length)) return;
+  const copies = [];
+  for (let i = 0; i < count - 1; i++) {
+    for (const copy of cloneObjects(objects)) {
+      copy.locked = false; copy.hidden = false;
+      copy.name = `${copy.name} ${i + 2}`.slice(0, 120);
+      copies.push(copy);
+    }
+  }
   const fixed = doc.objects.filter((item) => !item.hidden && item.locked);
   const movable = [...doc.objects.filter((item) => !item.hidden && !item.locked), ...copies];
-  const result = pack(fixed, movable);
+  const result = packUnits(fixed, movable);
   if (!result) {
-    toast(`${count} copies don't fit with the other objects. Try fewer copies or a smaller object.`, true);
+    toast(`${copies.length + objects.length} objects don't fit with the other objects. Try fewer copies or make the objects smaller.`, true);
     return;
   }
   doc.objects.push(...copies);
@@ -720,6 +740,24 @@ function hitObject(p) {
     if (o.hidden) return false;
     const q = local(o, p);
     if (Math.abs(q.x) > o.w / 2 || Math.abs(q.y) > o.h / 2) return false;
+    if (advancedArtwork(o) || o.flipX || o.flipY) {
+      if (o.type === "image" || advancedArtwork(o)) {
+        const qx = o.flipX ? -q.x : q.x, qy = o.flipY ? -q.y : q.y;
+        if (advancedArtwork(o)) {
+          const source = renderAdvanced(o, 6);
+          const x = clamp(Math.floor((qx / o.w + .5) * source.width), 0, source.width - 1);
+          const y = clamp(Math.floor((qy / o.h + .5) * source.height), 0, source.height - 1);
+          return source.getContext("2d").getImageData(x, y, 1, 1).data[3] > 0;
+        }
+        const source = imageSource(o);
+        if (o.mask && source) {
+          const x = clamp(Math.floor((qx / o.w + .5) * source.width), 0, source.width - 1);
+          const y = clamp(Math.floor((qy / o.h + .5) * source.height), 0, source.height - 1);
+          return source.getContext("2d").getImageData(x, y, 1, 1).data[3] > 0;
+        }
+        return true;
+      }
+    }
     if (o.type === "image" && o.mask) {
       const source = imageSource(o);
       if (source) {
@@ -737,12 +775,9 @@ canvas.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
   canvas.focus({preventScroll: true});
   const p = pointer(e);
-  let o = current();
+  if (beginDesignGesture(e, p)) return;
+  const o = current();
   const handle = hitHandle(o, p);
-  if (!handle) {
-    o = hitObject(p);
-    selected = o ? o.id : null;
-  }
   if (o && !o.locked) {
     gesture = {
       mode: handle ? handle.mode : "move",
@@ -756,8 +791,10 @@ canvas.addEventListener("pointerdown", (e) => {
 
 canvas.addEventListener("pointermove", (e) => {
   const p = pointer(e);
+  if (moveDesignGesture(e, p)) return;
   if (!gesture) {
-    const h = hitHandle(current(), p);
+    const chosen = selectionObjects();
+    const h = hitHandle(chosen.length > 1 ? selectionFrame(chosen) : current(), p);
     canvas.style.cursor = h ? (h.mode === "rotate" ? "grab" : "nwse-resize") :
       hitObject(p) ? "move" : "default";
     return;
@@ -795,6 +832,7 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function endGesture(e) {
+  if (marquee) { finishMarquee(e); return; }
   if (!gesture || (e && e.pointerId !== gesture.pointerId)) return;
   gesture = null;
   commit();
@@ -834,6 +872,9 @@ function bindProperty(key, transform = (v) => v) {
     value = transform(value);
     if (key === "text" && !value.trim()) {
       toast("Text cannot be empty.", true); sync(); return;
+    }
+    if (key === "text" && o.monogram && graphemes(value.trim()).length > 3) {
+      toast("A monogram must contain 1 to 3 letters.", true); sync(); return;
     }
     if (key === "name") {
       value = value.trim();
@@ -943,16 +984,28 @@ async function importFiles(files) {
   }
 }
 
-function serializeProject() {
-  const assets = {};
-  const masks = {};
-  for (const o of doc.objects) {
+function walkObjects(objects, visit) {
+  for (const o of objects) {
+    visit(o);
+    if (o.merged) walkObjects(o.merged.objects, visit);
+  }
+}
+
+function collectAssets(objects) {
+  const assets = {}, masks = {};
+  walkObjects(objects, (o) => {
     if (o.type === "image") {
       assets[o.asset] = assetPool.get(o.asset);
       if (o.effect) assets[o.effect.asset] = assetPool.get(o.effect.asset);
     }
+    if (o.fillStyle && o.fillStyle.type === "photo") assets[o.fillStyle.asset] = assetPool.get(o.fillStyle.asset);
     if (o.mask) masks[o.mask] = maskPool.get(o.mask).src;
-  }
+  });
+  return {assets, masks};
+}
+
+function serializeProject() {
+  const {assets, masks} = collectAssets(doc.objects);
   const project = {...JSON.parse(state()), assets};
   if (Object.keys(masks).length) project.masks = masks;
   return project;
@@ -980,15 +1033,19 @@ async function loadProject(project, storedName = null) {
   const next = {...validated};
   delete next.assets;
   delete next.masks;
-  next.objects = next.objects.map((o) => {
-    if (o.type !== "image") return o;
-    const copy = {...o, asset: mapping.get(o.asset)};
-    if (o.mask) copy.mask = maskMapping.get(o.mask);
-    if (o.effect) copy.effect = {...o.effect, asset: mapping.get(o.effect.asset)};
-    return copy;
+  walkObjects(next.objects, (o) => {
+    if (o.type === "image") {
+      o.asset = mapping.get(o.asset);
+      if (o.mask) o.mask = maskMapping.get(o.mask);
+      if (o.effect) o.effect = {...o.effect, asset: mapping.get(o.effect.asset)};
+    }
+    if (o.fillStyle && o.fillStyle.type === "photo") {
+      o.fillStyle = {...o.fillStyle, asset: mapping.get(o.fillStyle.asset)};
+    }
   });
   doc = next;
   selected = null;
+  multiSelection = [];
   undoStack = []; redoStack = [];
   baseline = state();
   savedName = storedName;
@@ -1026,7 +1083,7 @@ function closeDialog(value = false) {
     dialogCleanup = null;
     cleanup();
   }
-  dialog.classList.remove("background-dialog");
+  dialog.classList.remove("background-dialog", "library-dialog");
   if (dialogResolve) {
     const resolve = dialogResolve;
     dialogResolve = null;
@@ -1151,7 +1208,8 @@ function renderPayload() {
   doc.objects.forEach((o) => drawObject(g, o));
   return {
     artwork: c.toDataURL("image/png"),
-    settings: {background: doc.background, border: doc.border, borderColor: doc.borderColor}
+    settings: {background: doc.background, border: doc.border, borderColor: doc.borderColor,
+      ...(doc.interiorCuts ? {interiorCuts: true} : {})}
   };
 }
 
@@ -1356,6 +1414,10 @@ async function printDialog() {
         el("label", {class: "check"}, check,
           prepared.simulated ? "Run an offline simulation." : "Sticker media is loaded and the preview is correct.")
       );
+      if (prepared.interiorCuts) {
+        details.prepend(el("p", {class: "unverified-note"},
+          "Interior cuts are unverified on StickerPix hardware."));
+      }
       openDialog(prepared.simulated ? "Confirm simulation" : "Confirm print & cut",
         el("div", {class: "print-review"},
           el("img", {src: prepared.preview, alt: "Sheet to be printed and cut"}), details),
@@ -1522,18 +1584,24 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); duplicate();
   } else if (key === "delete" || key === "backspace") {
     if (current()) { e.preventDefault(); remove(); }
+  } else if (mod && key === "a") {
+    e.preventDefault();
+    setSelection(doc.objects.filter((o) => !o.hidden && !o.locked).map((o) => o.id)); sync();
+  } else if (mod && key === "g") {
+    e.preventDefault(); attempt(e.shiftKey ? ungroupSelection : groupSelection);
   } else if (key === "escape") {
-    selected = null; sync();
+    setSelection([]); sync();
   } else if (key.startsWith("arrow")) {
-    const o = current();
-    if (!o || o.locked) return;
+    const objects = selectionObjects().filter((o) => !o.locked);
+    if (!objects.length) return;
     e.preventDefault();
     const step = e.shiftKey ? 5 : .5;
-    if (key === "arrowleft") o.x -= step;
-    if (key === "arrowright") o.x += step;
-    if (key === "arrowup") o.y -= step;
-    if (key === "arrowdown") o.y += step;
-    o.x = clamp(o.x, -500, 500); o.y = clamp(o.y, -500, 500);
+    let dx = 0, dy = 0;
+    if (key === "arrowleft") dx -= step;
+    if (key === "arrowright") dx += step;
+    if (key === "arrowup") dy -= step;
+    if (key === "arrowdown") dy += step;
+    translateObjects(objects, dx, dy);
     commit();
   }
 });

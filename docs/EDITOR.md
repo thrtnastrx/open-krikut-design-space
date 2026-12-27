@@ -121,10 +121,73 @@ the printer before starting another job.
 
 ## Limitations
 
-- The editor supports the 96 × 170 mm StickerPix sheet and selects one object at
-  a time.
-- Cut outlines follow the outside of each shape; interior holes are not cut.
+- The editor supports the 96 × 170 mm StickerPix sheet.
+- Cut outlines follow the outside of each shape by default. Optional interior
+  cuts have not been verified on StickerPix hardware.
 - Text uses fonts available on the computer, so its appearance can vary between
   computers.
 - Printing requires macOS or Linux. The editor itself can run in other
   environments, but printing on Windows is not supported.
+
+## Design tools
+
+- **Multiple selection:** Shift-click or Command/Ctrl-click objects, or drag across an empty part of the sheet. Command/Ctrl+A selects all unlocked, visible objects.
+- **Groups:** Use **Group** and **Ungroup** in the arrangement toolbar. Option/Alt-click selects an individual object within a group.
+- **Align & flip:** Align and distribute objects, or flip them horizontally or vertically.
+- **Merge into sticker:** Combine selected objects into one sticker with a shared border. Separated objects can be joined with connecting bridges. **Unmerge** restores the original objects.
+- **Warp:** Apply arc, wave, flag, bulge, pinch, twist, or perspective effects.
+- **Monogram:** Create monograms with one to three letters in five styles.
+- **Curved text:** Curve text and adjust letter spacing. The font menu displays each font name in that font.
+- **Crop:** Crop an image by dragging or entering percentages. The original image is retained.
+- **Photo & pattern fill:** Fill shapes and text with a photo or a repeating pattern.
+- **Split into colors:** Separate an image into up to nine recolorable, grouped layers.
+- **Cut interior holes:** Enable this option in the sheet settings to cut enclosed holes. It is off by default and has not been verified on StickerPix hardware. Holes smaller than 1 mm are ignored.
+
+## Templates
+
+**Templates** contains editable labels, planner stickers, gift tags, photo stickers, and badges. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later.
+
+## Free images
+
+**Free images** includes offline collections from Microsoft Fluent Emoji, Google Noto Emoji, Tabler Icons, and Openclipart. Their licenses are available through **Licenses** in that dialog. Wikimedia Commons and The Metropolitan Museum of Art provide optional online searches for public-domain and CC0 images. Online searches run only when requested.
+
+Added images are embedded in the project with their source, creator, and license, so saved projects reopen offline.
+
+## Settings
+
+**Settings** saves application preferences in `settings.json` in the editor's data directory. The web editor and Mac app share these preferences when they use the same data directory.
+
+In **Image repositories**, remove repositories, restore built-in ones, or add:
+
+- **Local folder:** The full path to a folder containing PNG, JPEG, or SVG images. Subfolders are included.
+- **GitHub repository:** A public repository address, such as `https://github.com/owner/repository`, or a subfolder address, such as `https://github.com/owner/repository/tree/main/icons`.
+- **Online image catalog:** An HTTPS address returning a JSON catalog:
+
+```json
+{
+  "license": "CC0-1.0",
+  "images": [
+    {
+      "name": "Cat",
+      "url": "cat.svg",
+      "thumbnail": "cat-thumbnail.png",
+      "creator": "Example artist",
+      "tags": ["animals"]
+    }
+  ]
+}
+```
+
+Relative image addresses are resolved against the catalog address. `thumbnail`, `creator`, `tags`, `license`, `licenseUrl`, and `sourceUrl` are optional. Removing a repository leaves its original files and any images already added to projects unchanged.
+
+The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
+
+## Version
+
+Select the version number beside the application name to view the changelog. The Mac app also displays its version in the window subtitle. See [CHANGELOG.md](../CHANGELOG.md). For each distinct change, run:
+
+```bash
+.venv/bin/python scripts/bump_version.py minor "Description of the new feature"
+```
+
+Use `patch` for a fix or `major` for an incompatible change.

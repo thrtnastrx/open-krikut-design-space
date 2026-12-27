@@ -4,6 +4,60 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.11.0] - 2026-12-27
+
+### Changed
+
+- New Open Krikut Design Space logo in the editor, browser favicon, and Mac app.
+
+## [0.10.0] - 2026-12-27
+
+### Added
+
+- Font menus display each font name in its own typeface.
+
+## [0.9.0] - 2026-12-27
+
+### Added
+
+- Persistent Settings for adding and removing image repositories and saving editor preferences.
+
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- Free images library with offline collections and optional online public-domain search.
+
+## [0.7.0] - 2026-12-27
+
+### Added
+
+- Editable built-in templates and saving reusable user templates.
+
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- Optional interior hole cuts, marked as unverified on StickerPix hardware.
+
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- Image cropping, photo and pattern fills, and separation into color layers.
+
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- Warp effects, monograms, curved text, and adjustable letter spacing.
+
+## [0.3.0] - 2026-12-27
+
+### Added
+
+- Multi-select, nested groups, alignment, distribution, flipping, and reversible merging into one sticker.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

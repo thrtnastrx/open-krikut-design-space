@@ -217,25 +217,13 @@ def relocate(python: Path) -> None:
 
 def create_icon(resources: Path) -> None:
     """Draw the application's sticker icon."""
-    from PIL import Image, ImageDraw
+    from PIL import Image
 
     image = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((64, 64, 960, 960), radius=200, fill="#20343b")
-    import math
-
-    def star(outer: float, inner: float) -> list[tuple[float, float]]:
-        points = []
-        for index in range(10):
-            angle = -math.pi / 2 + index * math.pi / 5
-            radius = outer if index % 2 == 0 else inner
-            points.append(
-                (512 + radius * math.cos(angle), 530 + radius * math.sin(angle))
-            )
-        return points
-
-    draw.polygon(star(350, 165), fill="#ffffff")
-    draw.polygon(star(295, 135), fill="#8ce0c8")
+    logo = ROOT / "src" / "crycut" / "editor" / "static" / "favicon.png"
+    with Image.open(logo) as source:
+        icon = source.convert("RGBA").resize((896, 896), Image.Resampling.LANCZOS)
+    image.alpha_composite(icon, (64, 64))
     with tempfile.TemporaryDirectory() as directory:
         iconset = Path(directory) / "crycut.iconset"
         iconset.mkdir()

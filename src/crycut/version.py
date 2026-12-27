@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.2.0"
+VERSION = "0.11.0"
 
 
 def releases() -> list[dict[str, Any]]:

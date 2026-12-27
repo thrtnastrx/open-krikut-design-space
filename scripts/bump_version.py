@@ -33,7 +33,13 @@ def main() -> int:
     args = parser.parse_args()
     from crycut import version
 
-    major, minor, patch = (int(part) for part in version.VERSION.split("."))
+    # Read the source directly; cached bytecode can retain a previous version
+    # when two bumps happen within the same second.
+    source = (ROOT / "src/crycut/version.py").read_text(encoding="utf-8")
+    match = re.search(r'^VERSION = "(\d+)\.(\d+)\.(\d+)"$', source, re.MULTILINE)
+    if match is None:
+        raise ValueError("Could not read the current version.")
+    major, minor, patch = (int(part) for part in match.groups())
     if args.part == "major":
         major, minor, patch = major + 1, 0, 0
     elif args.part == "minor":

@@ -57,8 +57,20 @@ STATIC_FILES = {
     "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
     "/background.js": ("background.js", "text/javascript; charset=utf-8"),
     "/macos.js": ("macos.js", "text/javascript; charset=utf-8"),
+    "/design.js": ("design.js", "text/javascript; charset=utf-8"),
+    "/artwork-design.js": ("artwork-design.js", "text/javascript; charset=utf-8"),
+    "/design-tools.js": ("design-tools.js", "text/javascript; charset=utf-8"),
+    "/templates.js": ("templates.js", "text/javascript; charset=utf-8"),
+    "/free-images.js": ("free-images.js", "text/javascript; charset=utf-8"),
+    "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),
+    "/fonts.js": ("fonts.js", "text/javascript; charset=utf-8"),
+    "/design-ui.js": ("design-ui.js", "text/javascript; charset=utf-8"),
     "/version.js": ("version.js", "text/javascript; charset=utf-8"),
     "/editor.css": ("editor.css", "text/css; charset=utf-8"),
+    "/logo.svg": ("logo.svg", "image/svg+xml"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/favicon.png": ("favicon.png", "image/png"),
+    "/favicon.ico": ("favicon.png", "image/png"),
 }
 
 
@@ -193,6 +205,11 @@ class Editor:
                     options["background"],
                     border=options["border"],
                     border_color=options["borderColor"],
+                    **(
+                        {"interior_cuts": True}
+                        if options.get("interiorCuts", False)
+                        else {}
+                    ),
                 )
                 sheet = PrintSheet.load(output)
                 # Return cut paths in design coordinates for the interactive overlay.
@@ -321,6 +338,7 @@ class Editor:
                 self.prepared.popitem(last=False)
         return {
             "token": token,
+            "interiorCuts": bool(settings(body.get("settings")).get("interiorCuts")),
             "preview": data_url("image/png", rendered["preview"]),
             "copies": copies,
             "cuts": sheet.cut_count,
@@ -620,6 +638,35 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, editor.job_status())
         elif path == "/api/version":
             self._json(200, {"version": VERSION, "releases": releases()})
+        elif path == "/api/settings":
+            from . import settings as editor_settings
+
+            try:
+                value = editor_settings.load(editor.storage)
+            except (ValueError, OSError) as error:
+                self._json(400, {"error": str(error)})
+            else:
+                self._json(
+                    200,
+                    {
+                        "settings": value,
+                        "builtins": editor_settings.builtin_repositories(),
+                    },
+                )
+        elif path == "/api/images/licenses":
+            from .image_repositories import licenses
+
+            try:
+                value = licenses(editor.storage)
+            except (ValueError, OSError) as error:
+                self._json(400, {"error": str(error)})
+            else:
+                self._json(200, value)
+        elif path == "/api/templates":
+            from .templates import list_templates
+
+            with editor.storage_lock:
+                self._json(200, list_templates(editor.storage))
         elif path == "/api/capabilities":
             self._json(200, {"macos": macos_tools.available()})
         elif path == "/api/fonts":
@@ -657,7 +704,37 @@ class Handler(BaseHTTPRequestHandler):
 
     def _action(self, path: str, body: JsonObject) -> None:
         editor = cast(EditorServer, self.server).editor
-        if path == "/api/import":
+        if path == "/api/settings":
+            from . import settings as editor_settings
+
+            self._json(200, {"settings": editor_settings.update(editor.storage, body)})
+        elif path == "/api/images/browse":
+            from .image_repositories import browse
+
+            self._json(200, browse(editor.storage, body))
+        elif path == "/api/images/get":
+            from .image_repositories import get_image
+
+            self._json(200, {"asset": get_image(editor.storage, body)})
+        elif path in (
+            "/api/templates/save",
+            "/api/templates/open",
+            "/api/templates/delete",
+        ):
+            from .templates import template_action
+
+            with editor.storage_lock:
+                result = template_action(editor.storage, path.rsplit("/", 1)[1], body)
+            self._json(200, result)
+        elif path == "/api/design/merge":
+            from .design import merge
+
+            self._json(200, merge(body))
+        elif path == "/api/design/colors":
+            from .design import separate_colors
+
+            self._json(200, separate_colors(body))
+        elif path == "/api/import":
             self._json(
                 200,
                 import_artwork(body.get("name"), body.get("data"), body.get("page")),

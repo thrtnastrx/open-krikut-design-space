@@ -14,7 +14,9 @@ function ensureFontOption(name) {
   const select = $("p-font");
   if (![...select.options].some((option) => option.value === name)) {
     const missing = installedFonts && !installedFonts.includes(name) && !defaultFonts.includes(name);
-    select.append(el("option", {value: name}, missing ? `${name} (not installed)` : name));
+    const option = el("option", {value: name}, missing ? `${name} (not installed)` : name);
+    option.style.fontFamily = JSON.stringify(name);
+    select.append(option);
   }
 }
 

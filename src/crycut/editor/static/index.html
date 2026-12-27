@@ -5,15 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="crycut-token" content="__CRYCUT_TOKEN__">
   <title>Open Krikut Design Space</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/editor.css">
   <script src="/editor.js" defer></script>
   <script src="/background.js" defer></script>
   <script src="/macos.js" defer></script>
+  <script src="/design.js" defer></script>
+  <script src="/artwork-design.js" defer></script>
+  <script src="/design-tools.js" defer></script>
+  <script src="/templates.js" defer></script>
+  <script src="/free-images.js" defer></script>
+  <script src="/settings.js" defer></script>
+  <script src="/fonts.js" defer></script>
+  <script src="/design-ui.js" defer></script>
   <script src="/version.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true">✳</span> <span>Open Krikut Design Space</span><button id="app-version" class="app-version" type="button" title="Version and changelog" aria-label="Version __APP_VERSION__, show changelog">v__APP_VERSION__</button></div>
+    <div class="brand"><img class="logo" src="/favicon.svg" alt="" width="30" height="30"> <span>Open Krikut Design Space</span><button id="app-version" class="app-version" type="button" title="Version and changelog" aria-label="Version __APP_VERSION__, show changelog">v__APP_VERSION__</button></div>
     <div class="project-title">
       <input id="project-name" aria-label="Project name" maxlength="80" value="Untitled" spellcheck="false">
       <span id="save-state">New project</span>
@@ -23,6 +33,7 @@
       <button id="open">Open</button>
       <button id="save" title="Save project (Ctrl/Cmd+S)">Save</button>
       <button id="export">Export</button>
+      <button id="settings" type="button" title="Settings">Settings</button>
       <button id="print" class="primary">Print &amp; cut</button>
     </div>
   </header>
@@ -151,6 +162,8 @@
           <label>Spacing (mm)<input id="s-spacing" type="number" min="0" max="30" step="0.5"></label>
           <label>Edge margin (mm)<input id="s-margin" type="number" min="0" max="30" step="0.5"></label>
         </div>
+        <label class="check interior-cut-option"><input type="checkbox" id="s-interiorCuts"> Cut interior holes <span class="unverified-badge">Unverified</span></label>
+        <p class="muted" id="interior-cut-note">Optional. Interior cuts have not been tested on StickerPix hardware. Holes smaller than 1 mm are skipped.</p>
         <button id="arrange" class="wide">Auto arrange</button>
         <div class="fill-row">
           <input id="fill-count" type="number" min="2" max="100" value="6" aria-label="Total copies of selected object">

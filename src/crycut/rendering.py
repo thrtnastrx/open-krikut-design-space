@@ -129,3 +129,29 @@ def render_raster(
     )
     image.paste(placed, (0, 0), placed)
     return image
+
+
+def render_raster_with_holes(
+    rgba: Image.Image,
+    profile: PlacementProfile,
+    background: str,
+    borders: Sequence[tuple[Sequence[Point], bool]],
+    border_color: str = "#ffffff",
+) -> Image.Image:
+    """Render nested borders, restoring the background inside interior cuts."""
+    image = Image.new("RGB", (1200, 2100), background)
+    draw = ImageDraw.Draw(image)
+    for path, hole in borders:
+        draw.polygon(
+            pixel_path(path, profile), fill=background if hole else border_color
+        )
+    xp, yp = profile["pixel_x_from_x"], profile["pixel_y_from_y"]
+    sx, sy = rgba.width / (96 * xp["scale"]), rgba.height / (170 * yp["scale"])
+    placed = rgba.transform(
+        (1200, 2100),
+        Image.Transform.AFFINE,
+        (sx, 0, -xp["offset"] * sx, 0, sy, -yp["offset"] * sy),
+        Image.Resampling.BICUBIC,
+    )
+    image.paste(placed, (0, 0), placed)
+    return image

@@ -1,5 +1,6 @@
 """Derive closed sticker outlines from a design's alpha, in canvas millimeters."""
 
+import itertools
 import math
 
 import contourpy
@@ -183,3 +184,105 @@ def trace_alpha(
     # Stable reading order by bounding box; no travel optimization is assumed.
     paths.sort(key=lambda p: (min(y for x, y in p), min(x for x, y in p)))
     return paths
+
+
+def _contour_path(
+    points: NDArray[np.float64], x_offset: int, y_offset: int, pixels_per_mm: int
+) -> Contour:
+    points = (points + np.array([x_offset - 0.5, y_offset - 0.5])) / pixels_per_mm
+    if not np.array_equal(points[0], points[-1]):
+        raise ValueError("Detected an open cut contour")
+    pivot = int(np.argmax(np.linalg.norm(points - points[0], axis=1)))
+    points = np.concatenate(
+        (
+            simplify_open(points[: pivot + 1], SIMPLIFY_MM)[:-1],
+            simplify_open(points[pivot:], SIMPLIFY_MM),
+        )
+    )
+    return [(float(x), float(y)) for x, y in points]
+
+
+def trace_with_holes(
+    alpha: Image.Image | NDArray[np.uint8],
+    border_mm: float = 0,
+    pixels_per_mm: int = TRACE_PX_PER_MM,
+    minimum_hole_mm: float = 1.0,
+) -> list[Contour]:
+    """Trace outer cuts and optional interior holes, cutting inner paths first."""
+    outer = trace_alpha(alpha, border_mm, pixels_per_mm)
+    mask = np.asarray(alpha) >= 128
+    if border_mm:
+        distance = ndimage.distance_transform_edt(~mask)
+        mask = mask | (distance <= border_mm * pixels_per_mm)
+        del distance
+    else:
+        mask = _join_small_fragments(mask, pixels_per_mm)
+    holes = ndimage.binary_fill_holes(mask) & ~mask
+    labels, _ = ndimage.label(holes)
+    inner: list[Contour] = []
+    minimum = minimum_hole_mm * pixels_per_mm
+    for label, region in enumerate(ndimage.find_objects(labels), 1):
+        if region is None:
+            continue
+        ys, xs = region
+        component = labels[region] == label
+        # Ignore holes too small for a useful cut.
+        if (
+            min(component.shape) < minimum
+            or int(component.sum()) < minimum * minimum * 0.5
+        ):
+            continue
+        contours = contourpy.contour_generator(
+            z=np.pad(component, 1).astype(float)
+        ).lines(0.5)
+        for contour in contours:
+            path = _contour_path(
+                np.asarray(contour, dtype=np.float64), xs.start, ys.start, pixels_per_mm
+            )
+            if len(path) >= 4:
+                inner.append(path)
+    inner.sort(key=lambda p: (min(y for x, y in p), min(x for x, y in p)))
+    return inner + outer
+
+
+def point_in_contour(point: tuple[float, float], path: Contour) -> bool:
+    """Return whether a point lies inside a closed contour."""
+    x, y = point
+    inside = False
+    for (x1, y1), (x2, y2) in itertools.pairwise(path):
+        if (y1 > y) != (y2 > y):
+            crossing = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < crossing:
+                inside = not inside
+    return inside
+
+
+def nested_border_order(paths: list[Contour]) -> list[tuple[Contour, bool]]:
+    """Order nested contours from outside to inside and identify holes."""
+    result: list[tuple[int, Contour]] = []
+    boxes = [
+        (
+            min(x for x, _ in p),
+            min(y for _, y in p),
+            max(x for x, _ in p),
+            max(y for _, y in p),
+        )
+        for p in paths
+    ]
+    for i, path in enumerate(paths):
+        depth = 0
+        # Use a point on the contour; nested contours do not intersect.
+        point = path[0]
+        for j, other in enumerate(paths):
+            if i == j:
+                continue
+            b = boxes[j]
+            if (
+                b[0] <= point[0] <= b[2]
+                and b[1] <= point[1] <= b[3]
+                and point_in_contour(point, other)
+            ):
+                depth += 1
+        result.append((depth, path))
+    result.sort(key=lambda item: item[0])
+    return [(path, depth % 2 == 1) for depth, path in result]

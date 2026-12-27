@@ -80,7 +80,8 @@ Run `uv run open-krikut editor` and open `http://127.0.0.1:8788/` to design, arr
 save, export, and print sticker sheets in a local browser. The editor renders
 imported SVG files in the browser and does not require Inkscape. See the
 [editor guide](docs/EDITOR.md). On macOS, the same editor can also run as a
-[standalone Mac app](docs/EDITOR.md#mac-app).
+[standalone Mac app](docs/EDITOR.md#mac-app). See the [changelog](CHANGELOG.md)
+for version history.
 
 ## Commands
 

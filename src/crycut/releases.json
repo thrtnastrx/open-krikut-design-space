@@ -1,5 +1,86 @@
 [
   {
+    "version": "0.11.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Changed": [
+        "New Open Krikut Design Space logo in the editor, browser favicon, and Mac app."
+      ]
+    }
+  },
+  {
+    "version": "0.10.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Font menus display each font name in its own typeface."
+      ]
+    }
+  },
+  {
+    "version": "0.9.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Persistent Settings for adding and removing image repositories and saving editor preferences."
+      ]
+    }
+  },
+  {
+    "version": "0.8.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Free images library with offline collections and optional online public-domain search."
+      ]
+    }
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Editable built-in templates and saving reusable user templates."
+      ]
+    }
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Optional interior hole cuts, marked as unverified on StickerPix hardware."
+      ]
+    }
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Image cropping, photo and pattern fills, and separation into color layers."
+      ]
+    }
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Warp effects, monograms, curved text, and adjustable letter spacing."
+      ]
+    }
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Multi-select, nested groups, alignment, distribution, flipping, and reversible merging into one sticker."
+      ]
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-27",
     "changes": {

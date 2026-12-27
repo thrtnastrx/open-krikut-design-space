@@ -539,6 +539,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let app = addMenu("Open Krikut Design Space", to: main)
         item(app, "About Open Krikut Design Space", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         app.addItem(.separator())
+        command(app, "Settings…", "settings", ",")
+        app.addItem(.separator())
         let services = NSMenu(title: "Services")
         let serviceItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
         serviceItem.submenu = services
