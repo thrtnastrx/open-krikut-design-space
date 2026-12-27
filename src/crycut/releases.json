@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.14.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added independent project tabs with separate undo histories, copying between tabs, automatic session restoration, and a setting to keep drafts when quitting without confirmation."
+      ]
+    }
+  },
+  {
     "version": "0.13.0",
     "date": "2026-12-27",
     "changes": {

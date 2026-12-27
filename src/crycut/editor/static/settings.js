@@ -120,7 +120,8 @@ registerSettingsSection("image-repositories", "Image repositories", (context) =>
 registerSettingsSection("editor", "Editor", (context) => {
   const controls = [
     ["snapToGrid", "Snap to grid"],
-    ["showCutOutlines", "Show cut outlines"]
+    ["showCutOutlines", "Show cut outlines"],
+    ["keepDraftsOnQuit", "Automatically keep drafts when quitting"]
   ].map(([key, label]) => {
     const input = el("input", {type: "checkbox", id: `setting-${key}`, checked: !!context.value[key]});
     input.addEventListener("change", () =>
@@ -159,7 +160,7 @@ async function settingsDialog(initialSection = null) {
         render();
       } catch (e) {
         error.textContent = e.message || String(e);
-        for (const key of ["snapToGrid", "showCutOutlines"]) {
+        for (const key of ["snapToGrid", "showCutOutlines", "keepDraftsOnQuit"]) {
           const input = $(`setting-${key}`);
           if (input) input.checked = !!value[key];
         }

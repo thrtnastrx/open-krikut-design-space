@@ -564,6 +564,7 @@ function sync() {
     $("s-" + key).value = String(doc[key]);
   }
   updateSaveState();
+  if (typeof renderProjectTabs === "function") renderProjectTabs();
   if (typeof syncDesign === "function") syncDesign();
   draw();
 }
@@ -996,6 +997,15 @@ function loadImage(id, asset) {
 }
 
 async function importFiles(files) {
+  tabImports++;
+  try {
+    await importFilesIntoProject(files);
+  } finally {
+    tabImports--;
+  }
+}
+
+async function importFilesIntoProject(files) {
   for (const file of files) {
     await attempt(async () => {
       if (!canAdd()) return;
@@ -1045,7 +1055,7 @@ function serializeProject() {
   return project;
 }
 
-async function loadProject(project, storedName = null) {
+async function prepareProject(project, storedName = null) {
   const validated = (await api("/api/projects/validate", {project})).project;
   const mapping = new Map();
   const loaded = [];
@@ -1078,7 +1088,18 @@ async function loadProject(project, storedName = null) {
     }
   });
   migrateCurvedText(next);
-  doc = next;
+  const serialized = JSON.stringify(next);
+  return {
+    id: uid(), doc: next, selected: null, multiSelection: [],
+    undoStack: [], redoStack: [], baseline: serialized,
+    savedName: storedName, savedState: storedName ? serialized : "",
+    zoom: 1, fit: true
+  };
+}
+
+async function loadProject(project, storedName = null) {
+  const prepared = await prepareProject(project, storedName);
+  doc = prepared.doc;
   selected = null;
   multiSelection = [];
   undoStack = []; redoStack = [];
@@ -1148,12 +1169,8 @@ function confirmAction(title, message, confirmText = "Continue") {
     dialogResolve = resolve;
   });
 }
-async function discardOK() {
-  if (!dirty()) return true;
-  return confirmAction("Discard unsaved changes?", "The current project has unsaved changes. Continue and discard them?", "Discard changes");
-}
-
 async function saveProject() {
+  const tab = captureProjectTab();
   const project = serializeProject();
   const snapshot = state();
   try {
@@ -1164,9 +1181,15 @@ async function saveProject() {
     if (!yes) return;
     await api("/api/projects/save", {project, overwrite: true});
   }
-  savedName = project.name;
-  savedState = snapshot;
+  if (activeProjectTab === tab) {
+    savedName = project.name;
+    savedState = snapshot;
+  } else {
+    tab.savedName = project.name;
+    tab.savedState = snapshot;
+  }
   updateSaveState();
+  renderProjectTabs();
   scheduleDraft();
   toast(`Saved “${project.name}”.`);
 }
@@ -1182,9 +1205,14 @@ async function openProjects() {
         class: "grow",
         onclick: () => attempt(async () => {
           closeDialog();
-          if (!await discardOK()) return;
+          const existing = projectTabs.find((tab) =>
+            (tab === activeProjectTab ? savedName : tab.savedName) === p.name);
+          if (existing) {
+            switchProjectTab(existing.id);
+            return;
+          }
           const result = await api("/api/projects/open", {name: p.name});
-          await loadProject(result.project, p.name);
+          await openProjectTab(result.project, p.name);
         })
       }, `${p.name} — ${p.objects} object${p.objects === 1 ? "" : "s"}`),
       el("button", {
@@ -1192,9 +1220,16 @@ async function openProjects() {
         onclick: () => attempt(async () => {
           if (await confirmAction("Delete saved project?", `Delete the saved project “${p.name}”?`, "Delete")) {
             await api("/api/projects/delete", {name: p.name});
-            if (savedName === p.name) {
-              savedName = null; savedState = ""; updateSaveState();
+            for (const tab of projectTabs) {
+              if (tab === activeProjectTab) {
+                if (savedName === p.name) { savedName = null; savedState = ""; }
+              } else if (tab.savedName === p.name) {
+                tab.savedName = null; tab.savedState = "";
+              }
             }
+            updateSaveState();
+            renderProjectTabs();
+            scheduleDraft();
           }
           await openProjects();
         })
@@ -1516,7 +1551,12 @@ async function pollJob() {
 function draftDB(mode, value) {
   if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.crycut) {
     return nativeRequest(mode === "readonly" ? "draft-read" : "draft-write",
-      mode === "readonly" ? {} : {draft: value}).then((reply) => reply.draft);
+      mode === "readonly" ? {} : {draft: value}).then((reply) => {
+        if (mode !== "readonly" && reply.saved !== true) {
+          throw new Error("The Mac app did not confirm that the drafts were saved.");
+        }
+        return reply.draft;
+      });
   }
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("crycut-editor", 1);
@@ -1524,20 +1564,31 @@ function draftDB(mode, value) {
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
-      const tx = db.transaction("drafts", mode);
-      const store = tx.objectStore("drafts");
-      const op = mode === "readonly" ? store.get("current") : store.put(value, "current");
-      tx.oncomplete = () => { db.close(); resolve(op.result); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
+      try {
+        const tx = db.transaction("drafts", mode);
+        const store = tx.objectStore("drafts");
+        const op = mode === "readonly" ? store.get("current") : store.put(value, "current");
+        tx.oncomplete = () => { db.close(); resolve(op.result); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error("Could not access draft storage.")); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error("Draft storage was interrupted.")); };
+      } catch (error) {
+        db.close();
+        reject(error);
+      }
     };
   });
 }
+let draftWarningShown = false;
 function scheduleDraft() {
   clearTimeout(draftTimer);
+  if (typeof tabsReady === "undefined" || !tabsReady) return;
   draftTimer = setTimeout(() => {
-    draftDB("readwrite", {
-      project: serializeProject(), dirty: dirty(), savedName
-    }).catch(() => { /* Draft recovery is optional. */ });
+    persistDrafts().then(() => { draftWarningShown = false; }).catch((error) => {
+      if (!draftWarningShown) {
+        draftWarningShown = true;
+        toast("Could not save drafts: " + (error && error.message || String(error)), true);
+      }
+    });
   }, 500);
 }
 
@@ -1572,16 +1623,10 @@ $("project-file").onchange = async (e) => {
     let project;
     try { project = JSON.parse(await readFile(file, true)); }
     catch { throw new Error("This file is not a valid project."); }
-    if (await discardOK()) await loadProject(project);
+    await openProjectTab(project);
   });
 };
-$("new").onclick = () => attempt(async () => {
-  if (!await discardOK()) return;
-  doc = blank(); selected = null;
-  undoStack = []; redoStack = [];
-  baseline = state(); savedState = state(); savedName = null;
-  changed();
-});
+$("new").onclick = () => attempt(newProjectTab);
 $("save").onclick = () => attempt(saveProject);
 $("open").onclick = () => attempt(openProjects);
 $("export").onclick = exportDialog;
@@ -1642,7 +1687,13 @@ document.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("beforeunload", (e) => {
-  if (dirty()) { e.preventDefault(); e.returnValue = ""; }
+  if (!anyTabDirty()) return;
+  if (editorSettings && editorSettings.keepDraftsOnQuit &&
+      tabsReady && !draftStorageBlocked && !retainedDraftTabs.length &&
+      persistedSession === sessionSignature()) return;
+  if (tabsReady && !draftStorageBlocked) persistDrafts().catch(() => {});
+  e.preventDefault();
+  e.returnValue = "";
 });
 new ResizeObserver(resizeCanvas).observe(workspace);
 
@@ -1651,29 +1702,12 @@ async function init() {
   savedState = state();
   sync();
   resizeCanvas();
+  // Deferred scripts execute while the document is interactive.
+  if (document.readyState !== "complete") {
+    await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, {once: true}));
+  }
+  await restoreProjectTabs();
   await attempt(async () => { printer = await api("/api/printer"); showPrinter(); });
   await pollJob();
-  try {
-    const draft = await draftDB("readonly");
-    if (draft && draft.project && (draft.dirty || draft.project.objects.length)) {
-      const restoreDraft = await confirmAction(
-        "Restore previous session?",
-        `Restore “${draft.project.name}” from your previous editing session?`,
-        "Restore"
-      );
-      if (restoreDraft) {
-        await loadProject(draft.project, null);
-        if (!draft.dirty && draft.savedName) {
-          savedName = draft.savedName;
-          savedState = state();
-          updateSaveState();
-        }
-      } else {
-        scheduleDraft();
-      }
-    }
-  } catch (error) {
-    toast("Could not restore the previous session: " + error.message, true);
-  }
 }
 init();

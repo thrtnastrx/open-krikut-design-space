@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.14.0] - 2026-12-27
+
+### Added
+
+- Added independent project tabs with separate undo histories, copying between tabs, automatic session restoration, and a setting to keep drafts when quitting without confirmation.
+
 ## [0.13.0] - 2026-12-27
 
 ### Added

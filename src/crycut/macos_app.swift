@@ -182,11 +182,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     let testDirectory = argument("--test-dir")
     var testTimer: Timer?
     var testBusy = false
+    var testQuitAlerts: [JSON] = []
+    var testQuitChoice = "cancel"
 
     var resources: URL { Bundle.main.resourceURL! }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(testDirectory == nil ? .regular : .prohibited)
         buildMenus()
         NSApp.registerServicesMenuSendTypes([], returnTypes: deviceTypes)
         if companionRequest != nil {
@@ -194,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         } else {
             startEditor()
         }
-        NSApp.activate(ignoringOtherApps: true)
+        if testDirectory == nil { NSApp.activate(ignoringOtherApps: true) }
         if testDirectory != nil {
             testTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
                 self?.pollTest()
@@ -269,7 +271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let loading = NSTextField(labelWithString: "Starting Open Krikut Design Space…")
         loading.alignment = .center
         window.contentView = loading
-        window.makeKeyAndOrderFront(nil)
+        if testDirectory == nil { window.makeKeyAndOrderFront(nil) }
 
         do {
             let fm = FileManager.default
@@ -442,13 +444,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
         if terminationPending { return .terminateCancel }
         terminationPending = true
-        let script = """
-        const j = await api('/api/job');
-        if (j.job && j.job.active) return {active: true};
-        clearTimeout(draftTimer);
-        await draftDB('readwrite', {project: serializeProject(), dirty: dirty(), savedName});
-        return {active: false, dirty: dirty()};
-        """
+        let script = "return await prepareToQuit();"
         webView!.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [weak self] result in
             guard let self = self else { return }
             self.terminationPending = false
@@ -460,21 +456,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                     NSApp.reply(toApplicationShouldTerminate: false)
                     return
                 }
-                if info["dirty"] as? Bool == true {
+                guard let dirty = info["dirty"] as? Bool else {
+                    self.terminationPending = true
+                    self.confirmQuitAfterDraftFailure("The editor did not confirm that its drafts were saved.")
+                    return
+                }
+                if dirty && info["automatic"] as? Bool != true {
                     let alert = NSAlert()
                     alert.messageText = "Quit with unsaved changes?"
-                    alert.informativeText = "Your draft will be available to restore the next time you open Open Krikut Design Space."
+                    alert.informativeText = "All open tabs and drafts will be restored the next time you open Open Krikut Design Space."
                     alert.addButton(withTitle: "Save and Quit")
                     alert.addButton(withTitle: "Keep Draft and Quit")
                     alert.addButton(withTitle: "Cancel")
-                    let choice = alert.runModal()
+                    let choice = self.runQuitAlert(alert)
                     if choice == .alertThirdButtonReturn {
                         NSApp.reply(toApplicationShouldTerminate: false)
                         return
                     }
                     if choice == .alertFirstButtonReturn {
                         self.webView!.callAsyncJavaScript(
-                            "await saveProject(); return !dirty();", arguments: [:], in: nil, in: .page
+                            "return await saveAllProjectTabs();", arguments: [:], in: nil, in: .page
                         ) { saved in
                             if case .success(let ok) = saved, ok as? Bool == true {
                                 self.quitting = true
@@ -489,17 +490,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 self.quitting = true
                 NSApp.reply(toApplicationShouldTerminate: true)
             case .failure(let error):
-                let alert = NSAlert()
-                alert.messageText = "Could not preserve the current draft"
-                alert.informativeText = error.localizedDescription + "\nQuit anyway?"
-                alert.addButton(withTitle: "Cancel")
-                alert.addButton(withTitle: "Quit")
-                let quit = alert.runModal() == .alertSecondButtonReturn
-                self.quitting = quit
-                NSApp.reply(toApplicationShouldTerminate: quit)
+                let details = (error as NSError).userInfo
+                let message = details["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+                self.confirmQuitAfterDraftFailure(message)
             }
         }
         return .terminateLater
+    }
+
+    func confirmQuitAfterDraftFailure(_ message: String) {
+        terminationPending = false
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Could not preserve the current drafts"
+        alert.informativeText = message + "\nQuit anyway?"
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Quit")
+        let quit = runQuitAlert(alert) == .alertSecondButtonReturn
+        quitting = quit
+        NSApp.reply(toApplicationShouldTerminate: quit)
+    }
+
+    func runQuitAlert(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        if let directory = testDirectory {
+            let entry: JSON = ["title": alert.messageText, "message": alert.informativeText]
+            testQuitAlerts.append(entry)
+            let url = URL(fileURLWithPath: directory).appendingPathComponent("quit-alerts.json")
+            if let data = try? JSONSerialization.data(withJSONObject: testQuitAlerts) {
+                try? data.write(to: url, options: .atomic)
+            }
+            switch testQuitChoice {
+            case "first": return .alertFirstButtonReturn
+            case "second": return .alertSecondButtonReturn
+            default:
+                return alert.buttons.count == 3 ? .alertThirdButtonReturn : .alertFirstButtonReturn
+            }
+        }
+        return alert.runModal()
     }
 
     /* Menus */
@@ -569,9 +596,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         item(edit, "Undo", #selector(undoEdit(_:)), "z", target: self)
         item(edit, "Redo", #selector(redoEdit(_:)), "z", target: self, modifiers: [.command, .shift])
         edit.addItem(.separator())
-        item(edit, "Cut", #selector(NSText.cut(_:)), "x")
-        item(edit, "Copy", #selector(NSText.copy(_:)), "c")
-        item(edit, "Paste", #selector(NSText.paste(_:)), "v")
+        item(edit, "Cut", #selector(cutEdit(_:)), "x", target: self)
+        item(edit, "Copy", #selector(copyEdit(_:)), "c", target: self)
+        item(edit, "Paste", #selector(pasteEdit(_:)), "v", target: self)
         item(edit, "Select All", #selector(NSText.selectAll(_:)), "a")
 
         let image = addMenu("Image", to: main)
@@ -614,6 +641,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         """
         view.callAsyncJavaScript(script, arguments: ["redo": redo], in: nil, in: .page, completionHandler: nil)
     }
+
+    func clipboardEdit(_ action: String, _ selector: Selector) {
+        let fallback = {
+            NSApp.sendAction(selector, to: nil, from: nil)
+        }
+        guard let view = webView, ready,
+              NSApp.keyWindow === window || (testDirectory != nil && NSApp.keyWindow == nil),
+              window.attachedSheet == nil,
+              !(window.firstResponder is NSTextView) else {
+            fallback()
+            return
+        }
+        view.callAsyncJavaScript("return nativeClipboard(action);", arguments: ["action": action],
+                                 in: nil, in: .page) { result in
+            if case .success(let handled) = result, handled as? Bool == true { return }
+            fallback()
+        }
+    }
+
+    @objc func cutEdit(_ sender: Any?) { clipboardEdit("cut", #selector(NSText.cut(_:))) }
+    @objc func copyEdit(_ sender: Any?) { clipboardEdit("copy", #selector(NSText.copy(_:))) }
+    @objc func pasteEdit(_ sender: Any?) { clipboardEdit("paste", #selector(NSText.paste(_:))) }
 
     @objc func undoEdit(_ sender: Any?) { history(false) }
     @objc func redoEdit(_ sender: Any?) { history(true) }
@@ -1114,6 +1163,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case "cancel":
             finish(["cancelled": true])
             respond(["cancelled": true])
+        case "request-quit":
+            testQuitChoice = command["choice"] as? String ?? "cancel"
+            respond(["requested": true])
+            DispatchQueue.main.async { NSApp.terminate(nil) }
         case "quit":
             respond(["quitting": true])
             quitting = true

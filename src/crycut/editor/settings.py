@@ -186,6 +186,7 @@ def _boolean(value: Any) -> bool:
 register_setting("imageRepositories", builtin_repositories(), validate_repositories)
 register_setting("snapToGrid", False, _boolean)
 register_setting("showCutOutlines", True, _boolean)
+register_setting("keepDraftsOnQuit", False, _boolean)
 
 
 @contextmanager

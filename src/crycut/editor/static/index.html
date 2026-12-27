@@ -20,6 +20,7 @@
   <script src="/fonts.js" defer></script>
   <script src="/design-ui.js" defer></script>
   <script src="/layers.js" defer></script>
+  <script src="/tabs.js" defer></script>
   <script src="/version.js" defer></script>
 </head>
 <body>
@@ -42,6 +43,8 @@
   <div class="toolbar">
     <button id="undo" title="Undo (Ctrl/Cmd+Z)" disabled>↶ Undo</button>
     <button id="redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled>↷ Redo</button>
+    <button id="copy-objects" type="button" title="Copy selected objects (Ctrl/Cmd+C)" disabled>Copy</button>
+    <button id="paste-objects" type="button" title="Paste objects (Ctrl/Cmd+V)" disabled>Paste</button>
     <span class="divider"></span>
     <button id="duplicate" title="Duplicate (Ctrl/Cmd+D)" disabled>Duplicate</button>
     <button id="delete" title="Delete (Delete)" disabled>Delete</button>
@@ -54,6 +57,11 @@
     <button id="zoom-in" aria-label="Zoom in">+</button>
     <button id="zoom-fit">Fit</button>
   </div>
+
+  <nav class="project-tab-bar" aria-label="Open projects">
+    <div id="project-tabs" role="tablist" aria-label="Project tabs"></div>
+    <button id="new-tab" type="button" title="New project tab" aria-label="New project tab">+</button>
+  </nav>
 
   <main>
     <aside class="left panel">

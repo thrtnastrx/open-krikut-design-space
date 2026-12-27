@@ -106,6 +106,27 @@ To run the app with separate data and physical printing disabled:
 open -n "dist/Open Krikut Design Space.app" --args --data-dir /path/to/test-data --disable-printing
 ```
 
+## Project tabs
+
+Each tab above the workspace is a separate project. Choose **New** or **+** to
+create a tab. **Open** opens saved projects and project files in separate tabs,
+or switches to the tab if that saved project is already open. Each tab has its
+own undo and redo history during the current session.
+
+Select objects and choose **Copy** or press Ctrl/Cmd+C, switch tabs, and choose
+**Paste** or press Ctrl/Cmd+V. Ctrl/Cmd+X cuts selected objects. Copying includes
+groups, images, and background masks.
+
+Closing a tab with unsaved changes asks whether to save or discard those changes.
+Closing a tab does not delete its saved project. All open tabs and their drafts
+are restored automatically the next time the editor starts.
+
+Enable **Settings → Editor → Automatically keep drafts when quitting** to quit
+without a confirmation popup. The Mac app skips confirmation only after it
+successfully saves all drafts. If saving fails, it warns you. This option is off
+by default. The browser also skips its confirmation when this option is enabled
+and all current changes have already been stored as drafts.
+
 ## Saving and exporting
 
 **Save** stores the project in `editor-data/projects/`. **Open** lists saved
@@ -186,7 +207,7 @@ In **Image repositories**, remove repositories, restore built-in ones, or add:
 
 Relative image addresses are resolved against the catalog address. `thumbnail`, `creator`, `tags`, `license`, `licenseUrl`, and `sourceUrl` are optional. Removing a repository leaves its original files and any images already added to projects unchanged.
 
-The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
+The **Editor** section stores the snapping, cut-outline, and automatic draft preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
 
 ## Version
 
