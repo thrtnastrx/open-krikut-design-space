@@ -308,3 +308,24 @@ dialog.library-dialog { width: min(900px, 96vw); }
 .project-tab.active .project-tab-select { font-weight: 600; }
 .project-tab-close { border: 0; background: transparent; padding: 3px 7px; margin-right: 3px; color: #52636a; font-size: 16px; }
 #new-tab { flex: none; border: 0; background: transparent; padding: 3px 10px 5px; font-size: 18px; margin-bottom: 1px; }
+
+.template-categories { margin-bottom: 10px; }
+.template-categories button { padding: 5px 9px; font-size: 12px; }
+.template-actions { justify-content: space-between; margin-bottom: 6px; }
+.template-pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+.template-pagination[hidden] { display: none; }
+.template-library #template-search { flex: 1; min-width: 160px; }
+.template-library #template-collection { max-width: 100%; }
+.template-license { margin-bottom: 10px; }
+.template-license pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 300px; overflow: auto; }
+.template-artwork-fields { margin-top: 10px; }
+.template-source { font-size: 12px; }
+dialog.library-dialog:has(.template-library) { width: min(1120px, 96vw); }
+.template-library #template-search { flex: 2 1 240px; width: auto; }
+.template-library #template-collection { flex: 1 1 200px; width: auto; }
+.template-library .template-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+.template-library .template-grid .library-item { padding: 8px; }
+.template-library .template-grid .library-item canvas { height: 110px; }
+@media (max-width: 760px) {
+  .template-library .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

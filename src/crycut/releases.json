@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added 564 editable templates for organization, products, gifts, and stickers, including free open-source collections, with searchable categories and license notices."
+      ]
+    }
+  },
+  {
     "version": "0.14.0",
     "date": "2026-12-27",
     "changes": {

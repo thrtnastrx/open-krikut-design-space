@@ -131,51 +131,310 @@ async function loadTemplateObjects(project) {
   return objects;
 }
 
+const templateLibraryAssets = new Map();
+const templateLibraryData = new Map();
+const templateTextBoxes = new WeakMap();
+const templateFilters = {query: "", category: "all", collection: "all", page: 0};
+const TEMPLATE_PAGE_SIZE = 24;
+
+function templateDate(value) {
+  return value.replace(/\{\{Date(?:\+(\d+))?(?::(\w+))?\}\}/g, (_, offset, format) => {
+    const d = new Date();
+    d.setDate(d.getDate() + Number(offset || 0));
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    const year = d.getFullYear();
+    if (format === "mmyy") return `${month}/${String(year).slice(-2)}`;
+    if (format === "month") return d.toLocaleDateString("en-US", {month: "long", year: "numeric"});
+    if (format === "short") return `${month}/${day}`;
+    return `${year}-${month}-${day}`;
+  });
+}
+
+async function fetchLibraryTemplates(ids) {
+  const missing = ids.filter((id) => !templateLibraryData.has(id));
+  if (missing.length) {
+    const result = await api("/api/templates/library/get", {ids: missing});
+    await Promise.all(Object.entries(result.assets).map(async ([key, asset]) => {
+      if (!templateLibraryAssets.has(key)) {
+        const pending = storeAsset(asset);
+        templateLibraryAssets.set(key, pending);
+        pending.catch(() => templateLibraryAssets.delete(key));
+      }
+    }));
+    const loaded = new Map();
+    await Promise.all(Object.keys(result.assets).map(async (key) => {
+      loaded.set(key, await templateLibraryAssets.get(key));
+    }));
+    for (const t of result.templates) {
+      for (const o of t.objects) {
+        if (o.type === "image") o.asset = loaded.get(o.asset);
+      }
+      templateLibraryData.set(t.id, t);
+    }
+  }
+  return ids.map((id) => templateLibraryData.get(id));
+}
+
+function libraryTemplateObjects(template) {
+  return template.objects.map((source) => {
+    const values = structuredClone(source);
+    if (values.type === "text") values.text = templateDate(values.text);
+    const o = makeObject(values.type, values);
+    if (o.type === "text") {
+      const box = {x: o.x, y: o.y, w: o.w, h: o.h};
+      fitTemplateText(o, box.w, box.h);
+      if (o.align === "left") o.x = box.x - box.w / 2 + o.w / 2;
+      if (o.align === "right") o.x = box.x + box.w / 2 - o.w / 2;
+      templateTextBoxes.set(o, box);
+    }
+    return o;
+  });
+}
+
+async function templateLicensesDialog() {
+  const result = await api("/api/templates/library/licenses");
+  openDialog("Template licenses",
+    ...result.licenses.map((license) => el("details", {class: "image-license template-license"},
+      el("summary", {}, `${license.source} — ${license.license}`),
+      el("pre", {}, license.text))),
+    el("div", {class: "dialog-actions"},
+      el("button", {type: "button", onclick: () => attempt(templatesDialog)}, "Back to Templates")));
+  dialog.classList.add("library-dialog");
+}
+
 async function templatesDialog() {
-  const saved = (await api("/api/templates")).templates;
+  const [savedResult, libraryResult] = await Promise.allSettled([
+    api("/api/templates"), api("/api/templates/library")
+  ]);
+  if (savedResult.status === "rejected") throw savedResult.reason;
+  const saved = savedResult.value.templates;
+  const library = libraryResult.status === "fulfilled"
+    ? libraryResult.value : {collections: [], templates: []};
   const photo = await placeholderAsset();
-  const grid = el("div", {class: "library-grid template-grid"});
-  for (const template of builtInTemplates) {
-    const objects = template.build(photo);
-    grid.append(el("button", {
-      class: "library-item", "data-template": template.id,
-      onclick: () => attempt(() => editTemplate(template.name, template.build(photo)))
-    }, templateThumbnail(objects), el("span", {}, template.name), el("small", {}, template.category)));
+
+  const collections = new Map(library.collections.map((c) => [c.id, c]));
+  collections.set("classic", {id: "classic", name: "Classic templates", license: "Unlicense"});
+  collections.set("saved", {id: "saved", name: "My templates", license: ""});
+
+  const entries = [];
+  for (const t of saved) {
+    entries.push({
+      key: `saved:${t.name}`, name: t.name, category: "My templates", collection: "saved",
+      search: `${t.name} My templates`, saved: t
+    });
   }
-  for (const template of saved) {
-    const open = el("button", {
-      class: "library-item",
-      onclick: () => attempt(async () => {
-        const result = await api("/api/templates/open", {name: template.name});
-        editTemplate(template.name, await loadTemplateObjects(result.project));
-      })
-    }, el("span", {class: "saved-template-icon", ariaHidden: "true"}, "▤"),
-      el("span", {}, template.name), el("small", {}, "My template"));
-    const removeButton = el("button", {
-      class: "link", "aria-label": `Delete template ${template.name}`,
-      onclick: () => attempt(async () => {
-        if (await confirmAction("Delete template?", `Delete the saved template “${template.name}”?`, "Delete")) {
-          await api("/api/templates/delete", {name: template.name});
-        }
-        await templatesDialog();
-      })
-    }, "Delete");
-    grid.append(el("div", {class: "saved-template"}, open, removeButton));
+  const bundled = library.templates.map((t) => ({...t, key: t.id}));
+  entries.push(...bundled.filter((t) => t.collection === "original"));
+  for (const t of builtInTemplates) {
+    const category = t.id === "label" ? "Kitchen & pantry" : t.category;
+    entries.push({
+      key: t.id, name: t.name, category, collection: "classic",
+      search: `${t.name} ${category} Classic templates`, builtin: t
+    });
   }
+  entries.push(...bundled.filter((t) => t.collection !== "original"));
+
+  const search = el("input", {
+    id: "template-search", type: "search", class: "grow",
+    placeholder: "Search templates", "aria-label": "Search templates",
+    maxLength: 200, autocomplete: "off", value: templateFilters.query
+  });
+  const collectionOptions = [["all", "All collections"]];
+  for (const c of collections.values()) {
+    const count = entries.filter((e) => e.collection === c.id).length;
+    if (count) collectionOptions.push([c.id, `${c.name} (${count})`]);
+  }
+  if (!collectionOptions.some(([id]) => id === templateFilters.collection)) templateFilters.collection = "all";
+  const collection = designSelect(collectionOptions, templateFilters.collection, {
+    id: "template-collection", "aria-label": "Template collection"
+  });
+  const categories = el("div", {class: "library-tabs template-categories", role: "group", "aria-label": "Template categories"});
+  const status = el("p", {class: "muted", id: "template-status", role: "status"});
+  const grid = el("div", {class: "library-grid template-grid", id: "template-grid"});
+  const previous = el("button", {type: "button", id: "template-previous"}, "Previous");
+  const next = el("button", {type: "button", id: "template-next"}, "Next");
+  const pageLabel = el("span", {class: "muted"});
+  const pagination = el("div", {class: "image-pagination template-pagination"}, previous, pageLabel, next);
   const save = el("button", {
     id: "save-template", disabled: !doc.objects.some((o) => !o.hidden),
     onclick: () => attempt(saveTemplateDialog)
   }, selectionObjects().length ? "Save selection as template" : "Save sheet as template");
-  openDialog("Templates",
-    el("div", {class: "library-toolbar"}, save),
-    grid);
+  const licenses = el("button", {
+    type: "button", class: "link", id: "template-licenses",
+    onclick: () => attempt(templateLicensesDialog)
+  }, "Licenses");
+  const root = el("div", {class: "template-library"},
+    el("div", {class: "library-toolbar"}, search, collection),
+    categories,
+    el("div", {class: "library-toolbar template-actions"}, save, licenses),
+    status, grid, pagination);
+
+  let sequence = 0;
+  const active = () => dialog.open && root.isConnected;
+
+  function matches(entry, ignoreCategory = false) {
+    if (templateFilters.collection !== "all" && entry.collection !== templateFilters.collection) return false;
+    if (!ignoreCategory && templateFilters.category !== "all" && entry.category !== templateFilters.category) return false;
+    const haystack = entry.search.toLocaleLowerCase();
+    return templateFilters.query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+      .every((word) => haystack.includes(word));
+  }
+
+  function renderCategories() {
+    const names = [...new Set(entries.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
+    if (names.includes("My templates")) {
+      names.splice(names.indexOf("My templates"), 1);
+      names.unshift("My templates");
+    }
+    if (templateFilters.category !== "all" && !names.includes(templateFilters.category)) {
+      templateFilters.category = "all";
+    }
+    const counts = new Map();
+    let total = 0;
+    for (const e of entries) {
+      if (!matches(e, true)) continue;
+      counts.set(e.category, (counts.get(e.category) || 0) + 1);
+      total++;
+    }
+    const shown = ["all", ...names.filter((name) =>
+      counts.get(name) || name === templateFilters.category)];
+    categories.replaceChildren(...shown.map((name) => {
+      const selected = templateFilters.category === name;
+      return el("button", {
+        type: "button", "data-category": name, "aria-selected": String(selected),
+        "aria-pressed": String(selected),
+        onclick: () => {
+          templateFilters.category = name;
+          templateFilters.page = 0;
+          render();
+        }
+      }, `${name === "all" ? "All" : name} (${name === "all" ? total : counts.get(name) || 0})`);
+    }));
+  }
+
+  function card(entry, objects, error = null) {
+    const c = collections.get(entry.collection);
+    if (entry.saved) {
+      const t = entry.saved;
+      const open = el("button", {
+        class: "library-item", "data-saved-template": t.name,
+        onclick: () => attempt(async () => {
+          const result = await api("/api/templates/open", {name: t.name});
+          editTemplate(t.name, await loadTemplateObjects(result.project));
+        })
+      }, el("span", {class: "saved-template-icon", ariaHidden: "true"}, "▤"),
+        el("span", {}, t.name), el("small", {}, "My template"));
+      const removeButton = el("button", {
+        class: "link", "aria-label": `Delete template ${t.name}`,
+        onclick: () => attempt(async () => {
+          if (await confirmAction("Delete template?", `Delete the saved template “${t.name}”?`, "Delete")) {
+            await api("/api/templates/delete", {name: t.name});
+          }
+          await templatesDialog();
+        })
+      }, "Delete");
+      return el("div", {class: "saved-template"}, open, removeButton);
+    }
+    if (error) {
+      return el("div", {class: "library-item"}, el("span", {}, entry.name),
+        el("small", {}, "Preview unavailable"));
+    }
+    return el("button", {
+      type: "button", class: "library-item", "data-template": entry.key,
+      title: `${entry.name} — ${c.name}`,
+      onclick: () => attempt(async () => {
+        if (entry.builtin) {
+          editTemplate(entry.name, entry.builtin.build(photo));
+        } else {
+          const [t] = await fetchLibraryTemplates([entry.id]);
+          editTemplate(t.name, libraryTemplateObjects(t), {
+            collection: c, source: t.source
+          });
+        }
+      })
+    }, templateThumbnail(objects), el("span", {}, entry.name),
+      el("small", {}, entry.category),
+      el("small", {}, `${c.name}${c.license ? ` · ${c.license}` : ""}`));
+  }
+
+  async function render() {
+    const request = ++sequence;
+    renderCategories();
+    const found = entries.filter((e) => matches(e));
+    const pages = Math.max(1, Math.ceil(found.length / TEMPLATE_PAGE_SIZE));
+    templateFilters.page = clamp(templateFilters.page, 0, pages - 1);
+    const page = templateFilters.page;
+    const visible = found.slice(page * TEMPLATE_PAGE_SIZE, (page + 1) * TEMPLATE_PAGE_SIZE);
+    const count = found.length;
+    status.textContent = count
+      ? `${count.toLocaleString()} template${count === 1 ? "" : "s"}`
+      : "No templates found.";
+    if (libraryResult.status === "rejected") {
+      status.textContent += " The included template collections could not be loaded.";
+    }
+    pagination.hidden = pages <= 1;
+    previous.disabled = page <= 0;
+    next.disabled = page >= pages - 1;
+    pageLabel.textContent = `Page ${page + 1} of ${pages}`;
+    grid.setAttribute("aria-busy", "true");
+
+    const ids = visible.filter((e) => e.id).map((e) => e.id);
+    let failure = null;
+    try {
+      if (ids.length) await fetchLibraryTemplates(ids);
+    } catch (e) {
+      failure = e;
+    }
+    if (request !== sequence || !active()) return;
+    grid.replaceChildren(...visible.map((entry) => {
+      try {
+        if (entry.saved) return card(entry, []);
+        if (entry.builtin) return card(entry, entry.builtin.build(photo));
+        const t = templateLibraryData.get(entry.id);
+        if (!t) return card(entry, [], failure || new Error("Missing template"));
+        return card(entry, libraryTemplateObjects(t));
+      } catch (e) {
+        failure = e;
+        return card(entry, [], e);
+      }
+    }));
+    if (failure) status.textContent += ` ${failure.message || failure}`;
+    grid.removeAttribute("aria-busy");
+  }
+
+  search.addEventListener("input", () => {
+    templateFilters.query = search.value;
+    templateFilters.page = 0;
+    render();
+  });
+  collection.addEventListener("change", () => {
+    templateFilters.collection = collection.value;
+    templateFilters.page = 0;
+    render();
+  });
+  const changePage = async (delta) => {
+    templateFilters.page += delta;
+    await render();
+    if (active()) status.scrollIntoView({block: "start"});
+  };
+  previous.addEventListener("click", () => changePage(-1));
+  next.addEventListener("click", () => changePage(1));
+
+  openDialog("Templates", root);
   dialog.classList.add("library-dialog");
+  await render();
 }
 
-function editTemplate(name, original) {
+function editTemplate(name, original, info = null) {
   const reference = doc;
   const objects = cloneObjects(original);
+  original.forEach((o, i) => {
+    if (templateTextBoxes.has(o)) templateTextBoxes.set(objects[i], {...templateTextBoxes.get(o)});
+  });
   const fields = el("div", {class: "template-fields"});
+  const artworkFields = info ? el("details", {class: "template-artwork-fields"},
+    el("summary", {}, "Replace artwork")) : null;
   const preview = el("div", {class: "design-preview-host"});
   const error = el("p", {class: "dialog-error", role: "alert"});
   const update = () => preview.replaceChildren(templateThumbnail(objects));
@@ -184,7 +443,8 @@ function editTemplate(name, original) {
     if (o.type === "text") {
       const input = el("textarea", {rows: o.text.includes("\n") ? 2 : 1, maxlength: 500, value: o.text});
       input.dataset.templateText = o.name;
-      const maxW = o.w, maxH = o.h;
+      const box = templateTextBoxes.get(o);
+      const maxW = box ? box.w : o.w, maxH = box ? box.h : o.h;
       input.addEventListener("input", () => {
         if (!input.value.trim()) return;
         o.text = input.value;
@@ -192,6 +452,8 @@ function editTemplate(name, original) {
           if (graphemes(o.text).length > 3) return;
         }
         fitTemplateText(o, maxW, maxH);
+        if (box && o.align === "left") o.x = box.x - box.w / 2 + o.w / 2;
+        if (box && o.align === "right") o.x = box.x + box.w / 2 - o.w / 2;
         update();
       });
       fields.append(designField(o.name, input));
@@ -213,13 +475,28 @@ function editTemplate(name, original) {
           update();
         } catch (e) { error.textContent = e.message; }
       });
-      fields.append(designField(`Replace ${o.name}`, upload));
+      (artworkFields || fields).append(designField(`Replace ${o.name}`, upload));
     }
   }
-  const widthInput = designInput("number", round(objectBounds(objects).w, 1), {
+  if (artworkFields && artworkFields.children.length > 1) fields.append(artworkFields);
+  const initialBounds = objectBounds(objects);
+  let initialWidth = round(initialBounds.w, 1);
+  if (info) {
+    const edge = doc.margin + doc.border;
+    const availableW = Math.max(1, W - 2 * edge), availableH = Math.max(1, H - 2 * edge);
+    if (initialBounds.w > availableW || initialBounds.h > availableH) {
+      initialWidth = Math.max(1, Math.floor(
+        initialBounds.w * Math.min(availableW / initialBounds.w, availableH / initialBounds.h) * 10
+      ) / 10);
+    }
+  }
+  const widthInput = designInput("number", initialWidth, {
     min: 1, max: 170, step: 1, id: "template-width"
   });
-  openDialog(name, preview, fields, designField("Width (mm)", widthInput), error,
+  const sourceInfo = info ? el("p", {class: "muted template-source", id: "template-source"},
+    imageSourceLink(info.source, info.collection.name),
+    " · ", imageSourceLink(info.collection.licenseUrl, info.collection.license)) : null;
+  openDialog(name, preview, fields, designField("Width (mm)", widthInput), ...(sourceInfo ? [sourceInfo] : []), error,
     el("div", {class: "dialog-actions"},
       el("button", {onclick: () => attempt(templatesDialog)}, "Back"),
       el("button", {class: "primary", id: "insert-template", onclick: () => {

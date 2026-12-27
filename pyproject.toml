@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crycut"
-version = "0.14.0"
+version = "0.15.0"
 description = "Open Krikut Design Space: print and cut StickerPix sheets directly from Linux and macOS"
 readme = "README.md"
 license = "Unlicense"
@@ -117,4 +117,4 @@ exclude = ["tests/**"]
 docstring-code-format = true
 
 [tool.setuptools.package-data]
-crycut = ["releases.json", "macos_bluetooth_helper.m", "macos_background_helper.m", "macos_tools.swift", "macos_app.swift", "editor/static/*", "editor/free_images/*", "editor/free_images/*/*"]
+crycut = ["releases.json", "macos_bluetooth_helper.m", "macos_background_helper.m", "macos_tools.swift", "macos_app.swift", "editor/static/*", "editor/free_images/*", "editor/free_images/*/*", "editor/template_data/*"]

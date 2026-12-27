@@ -664,6 +664,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(400, {"error": str(error)})
             else:
                 self._json(200, value)
+        elif path in ("/api/templates/library", "/api/templates/library/licenses"):
+            from . import template_library
+
+            try:
+                value = (
+                    template_library.catalog()
+                    if path == "/api/templates/library"
+                    else template_library.licenses()
+                )
+            except (ValueError, OSError) as error:
+                self._json(400, {"error": str(error)})
+            else:
+                self._json(200, value)
         elif path == "/api/templates":
             from .templates import list_templates
 
@@ -718,6 +731,10 @@ class Handler(BaseHTTPRequestHandler):
             from .image_repositories import get_image
 
             self._json(200, {"asset": get_image(editor.storage, body)})
+        elif path == "/api/templates/library/get":
+            from .template_library import get_templates
+
+            self._json(200, get_templates(body))
         elif path in (
             "/api/templates/save",
             "/api/templates/open",

@@ -172,7 +172,25 @@ the printer before starting another job.
 
 ## Templates
 
-**Templates** contains editable labels, planner stickers, gift tags, photo stickers, and badges. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later.
+**Templates** contains 570 editable templates that work offline and fit the 96 × 170 mm sheet with its default margins. Search by name or content, choose a category, or filter by collection. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later; saved templates appear under **My templates**.
+
+| Collection | Templates | License |
+| --- | ---: | --- |
+| Open Krikut originals | 35 | Unlicense |
+| [niimai](https://github.com/theanam/niimai) | 275 | MIT |
+| [Free Pantry Label Kit](https://github.com/OpenCode-Projects-AtlasRearden8/free-pantry-label-kit) | 97 | MIT |
+| [Thank Finch](https://github.com/matpitts13/thankfinch) | 10 | MIT |
+| [Kenney UI Pack](https://kenney.nl/assets/ui-pack) | 25 | CC0 1.0 |
+| [Kenney UI Pack Adventure](https://kenney.nl/assets/ui-pack-adventure) | 26 | CC0 1.0 |
+| [Openclipart](https://openclipart.org) | 75 | CC0 1.0 |
+| [SVGhub](https://github.com/allthebets/SVGhub) | 4 | CC0 1.0 |
+| [Floppy Disk Labels](https://github.com/matal3a0/floppy-label) | 1 | CC0 1.0 |
+| [Circuit Stickers](https://github.com/morganrstewart/circuitStickers) | 11 | MIT |
+| [Workshop SVG Labels](https://github.com/bretttolbert/svg-labels) | 2 | CC0 1.0 |
+| [blabel](https://github.com/Edinburgh-Genome-Foundry/blabel) | 3 | MIT |
+| Classic templates | 6 | Unlicense |
+
+Choose **Licenses** in the Templates dialog to read the source and license notices. The same notices are included in `src/crycut/editor/template_data/LICENSES.txt`.
 
 ## Free images
 

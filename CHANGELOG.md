@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.15.0] - 2026-12-27
+
+### Added
+
+- Added 564 editable templates for organization, products, gifts, and stickers, including free open-source collections, with searchable categories and license notices.
+
 ## [0.14.0] - 2026-12-27
 
 ### Added
