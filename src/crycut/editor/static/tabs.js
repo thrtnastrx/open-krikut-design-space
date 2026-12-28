@@ -53,6 +53,9 @@ function anyTabDirty() {
   return projectTabs.some(tabDirty);
 }
 
+let renamingProjectTab = null;
+let renderingProjectTabs = false;
+
 function renderProjectTabs() {
   const bar = $("project-tabs");
   if (!bar) return;
@@ -68,6 +71,10 @@ function renderProjectTabs() {
   const focused = document.activeElement;
   const focusId = focused && bar.contains(focused) ? focused.dataset.focus : null;
   const scroll = bar.scrollLeft;
+  const renaming = renamingProjectTab;
+  const renameFocused = !!renaming && focused === renaming.input;
+  const renameSelection = renameFocused ? [renaming.input.selectionStart, renaming.input.selectionEnd] : null;
+  renderingProjectTabs = true;
   bar.replaceChildren(...projectTabs.map((tab) => {
     const project = tabDocument(tab);
     const active = tab === activeProjectTab;
@@ -104,8 +111,13 @@ function renderProjectTabs() {
     return el("div", {
       class: "project-tab" + (active ? " active" : ""),
       "data-tab": tab.id
-    }, select, close);
+    }, renaming && renaming.id === tab.id ? renaming.input : select, close);
   }));
+  renderingProjectTabs = false;
+  if (renaming && renameFocused && renaming.input.isConnected) {
+    renaming.input.focus({preventScroll: true});
+    renaming.input.setSelectionRange(...renameSelection);
+  }
   bar.scrollLeft = scroll;
   if (focusId) {
     const button = [...bar.querySelectorAll("button")].find((item) => item.dataset.focus === focusId);
@@ -115,6 +127,82 @@ function renderProjectTabs() {
   if (copy) copy.disabled = !selectionObjects().length;
   if (paste) paste.disabled = !objectClipboard;
 }
+
+function beginProjectTabRename(id) {
+  if (renamingProjectTab) renamingProjectTab.finish(true);
+  if (!switchProjectTab(id)) return;
+  const tab = projectTabs.find((item) => item.id === id);
+  if (!tab) return;
+  const bar = $("project-tabs");
+  const container = [...bar.children].find((item) => item.dataset.tab === id);
+  const button = container && container.querySelector(".project-tab-select");
+  if (!button) return;
+  const input = el("input", {
+    type: "text", class: "project-tab-rename", value: tabDocument(tab).name,
+    maxLength: 80, "aria-label": "Rename project tab", autocomplete: "off"
+  });
+  input.style.width = `${Math.max(100, Math.min(205, button.getBoundingClientRect().width))}px`;
+
+  const rename = {
+    id, input,
+    finish(save, restoreFocus = false) {
+      if (renamingProjectTab !== rename) return;
+      const value = input.value.trim();
+      if (save && /[\x00-\x1f]/.test(value)) {
+        toast("Project names cannot contain control characters.", true);
+        save = false;
+      }
+      renamingProjectTab = null;
+      if (save && value && projectTabs.includes(tab)) {
+        if (tab === activeProjectTab) {
+          if (doc.name !== value) {
+            doc.name = value;
+            $("project-name").value = value;
+            commit();
+          }
+        } else if (tab.doc.name !== value) {
+          tab.doc.name = value;
+          scheduleDraft();
+        }
+      }
+      delete bar.dataset.signature;
+      renderProjectTabs();
+      if (restoreFocus) {
+        const currentButton = [...bar.children].find((item) => item.dataset.tab === id)
+          ?.querySelector(".project-tab-select");
+        if (currentButton) currentButton.focus({preventScroll: true});
+      }
+    }
+  };
+  renamingProjectTab = rename;
+  button.replaceWith(input);
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      rename.finish(true, true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      rename.finish(false, true);
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (!renderingProjectTabs) rename.finish(true);
+  });
+  input.focus({preventScroll: true});
+  input.select();
+}
+
+$("project-tabs").addEventListener("dblclick", (e) => {
+  const button = e.target.closest(".project-tab-select");
+  if (!button) return;
+  const container = button.closest(".project-tab");
+  if (container) {
+    e.preventDefault();
+    beginProjectTabRename(container.dataset.tab);
+  }
+});
 
 function canSwitchProjectTabs() {
   if (!tabsReady) {
@@ -171,6 +259,7 @@ function switchProjectTab(id) {
   const target = projectTabs.find((tab) => tab.id === id);
   if (!target) return false;
   flushProjectInput();
+  if (renamingProjectTab) renamingProjectTab.finish(true);
   captureProjectTab();
   activateProjectTab(target);
   return true;

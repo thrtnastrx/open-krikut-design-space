@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.17.0] - 2026-12-27
+
+### Added
+
+- Added double-click tab renaming, shared color themes including dark mode, and canvas zooming with Ctrl or Command and the mouse wheel.
+
 ## [0.16.0] - 2026-12-27
 
 ### Added

@@ -1609,6 +1609,30 @@ $("snap").onchange = draw;
 $("zoom-in").onclick = () => { fit = false; zoom = Math.min(3, zoom * 1.2); resizeCanvas(); };
 $("zoom-out").onclick = () => { fit = false; zoom = Math.max(.3, zoom / 1.2); resizeCanvas(); };
 $("zoom-fit").onclick = () => { fit = true; resizeCanvas(); };
+window.addEventListener("wheel", (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  if (dialog.open || gesture || marquee) return;
+  if (!$("workspace").contains(e.target)) return;
+  const delta = e.deltaY || 0;
+  if (!delta) return;
+  const pixels = delta * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? $("workspace").clientHeight : 1);
+  const factor = Math.exp(-clamp(pixels, -200, 200) * .0025);
+  const next = factor > 1
+    ? Math.min(Math.max(3, zoom), zoom * factor)
+    : Math.max(Math.min(.3, zoom), zoom * factor);
+  if (next === zoom) return;
+  const ws = $("workspace");
+  const before = canvas.getBoundingClientRect();
+  const fx = (e.clientX - before.left) / before.width;
+  const fy = (e.clientY - before.top) / before.height;
+  fit = false;
+  zoom = next;
+  resizeCanvas();
+  const after = canvas.getBoundingClientRect();
+  ws.scrollLeft += after.left + fx * after.width - e.clientX;
+  ws.scrollTop += after.top + fy * after.height - e.clientY;
+}, {passive: false});
 $("import").onclick = () => $("import-file").click();
 $("import-file").onchange = async (e) => {
   await importFiles([...e.target.files]);

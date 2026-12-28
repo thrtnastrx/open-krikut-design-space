@@ -110,7 +110,7 @@ open -n "dist/Open Krikut Design Space.app" --args --data-dir /path/to/test-data
 
 Each tab above the workspace is a separate project. Choose **New** or **+** to
 create a tab. **Open** opens saved projects and project files in separate tabs,
-or switches to the tab if that saved project is already open. Each tab has its
+or switches to the tab if that saved project is already open. Double-click a tab to rename its project, then press Enter or click elsewhere to apply the name, or press Escape to cancel. Each tab has its
 own undo and redo history during the current session.
 
 Select objects and choose **Copy** or press Ctrl/Cmd+C, switch tabs, and choose
@@ -230,6 +230,10 @@ In **Image repositories**, remove repositories, restore built-in ones, or add:
 ```
 
 Relative image addresses are resolved against the catalog address. `thumbnail`, `creator`, `tags`, `license`, `licenseUrl`, and `sourceUrl` are optional. Removing a repository leaves its original files and any images already added to projects unchanged.
+
+The **Appearance** section offers Default, Dark, Ocean blue, Lavender, Rose, Warm sand, and Midnight blue themes. The selected theme is saved and shared between the Mac app and the web editor. Themes change only the interface, preserving the colors of the sticker sheet.
+
+Hold **Ctrl** and scroll the mouse wheel over the workspace to zoom the canvas in or out. On a Mac, **Command** and the mouse wheel also work. Scrolling without either key scrolls the workspace normally.
 
 The **General** section stores the automatic draft preference for closing the editor. The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
 

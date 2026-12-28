@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added double-click tab renaming, shared color themes including dark mode, and canvas zooming with Ctrl or Command and the mouse wheel."
+      ]
+    }
+  },
+  {
     "version": "0.16.0",
     "date": "2026-12-27",
     "changes": {

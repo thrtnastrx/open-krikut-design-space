@@ -619,6 +619,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 content = content.replace(b"__CRYCUT_TOKEN__", editor.token.encode())
                 content = content.replace(b"__APP_VERSION__", VERSION.encode())
+                from . import settings as editor_settings
+
+                try:
+                    theme = str(editor_settings.load(editor.storage)["theme"])
+                except (ValueError, OSError):
+                    theme = "default"
+                content = content.replace(b"__APP_THEME__", theme.encode())
             self._send(200, content, mime)
             return
         if path == "/favicon.ico":

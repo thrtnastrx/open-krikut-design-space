@@ -33,8 +33,24 @@ const repositoryTypes = {
   catalog: "Online image catalog"
 };
 
+const editorThemes = [
+  {id: "default", name: "Default", bg: "#e2e7e8", header: "#20343b", panel: "#f8f9f9", accent: "#087f78"},
+  {id: "dark", name: "Dark", bg: "#15191b", header: "#0e1112", panel: "#2b3437", accent: "#6fd3c7"},
+  {id: "blue", name: "Ocean blue", bg: "#e0e9f2", header: "#203047", panel: "#f7faff", accent: "#2864b4"},
+  {id: "purple", name: "Lavender", bg: "#eae4f2", header: "#352746", panel: "#fcf9ff", accent: "#7950b0"},
+  {id: "rose", name: "Rose", bg: "#f2e4eb", header: "#472637", panel: "#fff8fb", accent: "#ae4278"},
+  {id: "warm", name: "Warm sand", bg: "#eee5d6", header: "#46382a", panel: "#fffaf0", accent: "#a65d24"},
+  {id: "midnight", name: "Midnight blue", bg: "#111a2a", header: "#0b1220", panel: "#25344b", accent: "#79b0ff"}
+];
+
+function applyEditorTheme(theme) {
+  const id = editorThemes.some((t) => t.id === theme) ? theme : "default";
+  document.documentElement.dataset.theme = id;
+}
+
 function applyEditorSettings(value) {
   editorSettings = value;
+  applyEditorTheme(value.theme);
   $("snap").checked = !!value.snapToGrid;
   $("show-cuts").checked = !!value.showCutOutlines;
   draw();
@@ -62,6 +78,30 @@ registerSettingsSection("general", "General", (context) => {
       enabled
         ? "On: all open projects are saved as drafts and the editor closes without asking. Your drafts reopen next time."
         : "Off: the editor asks whether to save your projects or keep drafts before closing with unsaved changes."));
+});
+
+registerSettingsSection("appearance", "Appearance", (context) => {
+  const currentTheme = context.value.theme || "default";
+  const options = el("div", {class: "theme-options", role: "radiogroup", "aria-label": "Color theme"});
+  for (const theme of editorThemes) {
+    const input = el("input", {
+      type: "radio", name: "editor-theme", id: `setting-theme-${theme.id}`,
+      value: theme.id, checked: currentTheme === theme.id
+    });
+    input.addEventListener("change", () => {
+      if (input.checked) context.change({action: "set", settings: {theme: theme.id}});
+    });
+    const preview = el("span", {class: "theme-preview", "aria-hidden": "true"},
+      el("span"), el("span", {}, el("i"), el("i")));
+    preview.style.setProperty("--preview-bg", theme.bg);
+    preview.style.setProperty("--preview-header", theme.header);
+    preview.style.setProperty("--preview-panel", theme.panel);
+    preview.style.setProperty("--preview-accent", theme.accent);
+    options.append(el("label", {class: "theme-option"}, preview,
+      el("span", {class: "theme-name"}, input, theme.name)));
+  }
+  return el("div", {}, options,
+    el("p", {class: "muted"}, "The theme changes the editor interface and is shared by the Mac app and web editor. Your sticker sheet keeps its own colors."));
 });
 
 registerSettingsSection("image-repositories", "Image repositories", (context) => {
@@ -197,11 +237,19 @@ async function settingsDialog(initialSection = null) {
         applyEditorSettings(value);
         status.textContent = "Settings saved.";
         render();
+        if (body.settings && body.settings.theme) {
+          const input = $(`setting-theme-${value.theme}`);
+          if (input) input.focus({preventScroll: true});
+        }
       } catch (e) {
         error.textContent = e.message || String(e);
         for (const key of ["snapToGrid", "showCutOutlines", "keepDraftsOnQuit"]) {
           const input = $(`setting-${key}`);
           if (input) input.checked = !!value[key];
+        }
+        for (const theme of editorThemes) {
+          const input = $(`setting-theme-${theme.id}`);
+          if (input) input.checked = (value.theme || "default") === theme.id;
         }
       }
     }
@@ -232,3 +280,29 @@ for (const [id, key] of [["snap", "snapToGrid"], ["show-cuts", "showCutOutlines"
 
 api("/api/settings").then((result) => applyEditorSettings(result.settings))
   .catch((error) => toast(error.message || String(error), true));
+
+let refreshingTheme = false;
+async function refreshSharedTheme() {
+  if (refreshingTheme || pendingSettingsChanges.size || document.visibilityState === "hidden") return;
+  refreshingTheme = true;
+  try {
+    const result = await api("/api/settings");
+    if (pendingSettingsChanges.size) return;
+    const theme = result.settings.theme || "default";
+    if (document.documentElement.dataset.theme !== theme) {
+      applyEditorTheme(theme);
+      for (const item of editorThemes) {
+        const input = $(`setting-theme-${item.id}`);
+        if (input) input.checked = item.id === theme;
+      }
+    }
+    if (editorSettings) editorSettings.theme = theme;
+  } catch (error) {
+    // Keep the current theme while the local editor is unavailable.
+  } finally {
+    refreshingTheme = false;
+  }
+}
+window.addEventListener("focus", refreshSharedTheme);
+document.addEventListener("visibilitychange", refreshSharedTheme);
+setInterval(refreshSharedTheme, 3000);
