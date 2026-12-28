@@ -346,6 +346,30 @@ function curvedTextDialog() {
 
 /* ---------- Crop ---------- */
 
+const cropShapes = ["star", "ellipse", "heart", "triangle", "hexagon"];
+
+function cropShapePath(c, shape, x, y, w, h) {
+  c.save();
+  c.translate(x + w / 2, y + h / 2);
+  shapePath(c, {type: shape, w, h, strokeWidth: 0, radius: 0});
+  c.restore();
+}
+
+function cropImageCanvas(source, crop, width, height) {
+  const sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height;
+  const c = makeCanvas(width, height);
+  const g = c.getContext("2d");
+  if (crop.shape) {
+    cropShapePath(g, crop.shape, 0, 0, c.width, c.height);
+    g.clip();
+  }
+  g.drawImage(source,
+    sw * crop.left, sh * crop.top,
+    sw * (1 - crop.left - crop.right), sh * (1 - crop.top - crop.bottom),
+    0, 0, c.width, c.height);
+  return c;
+}
+
 function cropDialog() {
   const o = requireObject((item) => item.type === "image", "Select an image to crop.");
   const reference = doc;
@@ -365,6 +389,40 @@ function cropDialog() {
     });
     fields.append(designField(`${side[0].toUpperCase() + side.slice(1)} (%)`, inputs[side]));
   }
+  let shape = cropShapes.includes(initial.shape) ? initial.shape : "rectangle";
+  const shapeButtons = {};
+  const shapePicker = el("div", {class: "crop-shapes", role: "group", "aria-label": "Crop shape"});
+  for (const name of ["rectangle", ...cropShapes]) {
+    const label = name[0].toUpperCase() + name.slice(1);
+    const button = el("button", {
+      type: "button", id: "crop-shape-" + name, "aria-pressed": String(shape === name),
+      onclick: () => {
+        const previous = shape;
+        shape = name;
+        if (previous === "rectangle" && shape !== "rectangle" &&
+            Object.values(inputs).every((input) => input.value !== "" && Number(input.value) === 0)) {
+          // Start with an undistorted shape centered on the image.
+          const fullW = o.w / (1 - initial.left - initial.right);
+          const fullH = o.h / (1 - initial.top - initial.bottom);
+          const side = Math.min(fullW, fullH);
+          const horizontal = round((1 - side / fullW) * 50, 2);
+          const vertical = round((1 - side / fullH) * 50, 2);
+          inputs.left.value = inputs.right.value = String(horizontal);
+          inputs.top.value = inputs.bottom.value = String(vertical);
+        }
+        updateShapes();
+        redraw();
+      }
+    }, label);
+    shapeButtons[name] = button;
+    shapePicker.append(button);
+  }
+  function updateShapes() {
+    for (const [name, button] of Object.entries(shapeButtons)) {
+      button.setAttribute("aria-pressed", String(name === shape));
+    }
+  }
+  const hint = el("p", {class: "muted"});
   const error = el("p", {class: "dialog-error", role: "alert"});
   const read = () => {
     const crop = {};
@@ -372,20 +430,38 @@ function cropDialog() {
     if (crop.left + crop.right > .98 || crop.top + crop.bottom > .98) {
       throw new Error("Leave at least 2% of the image width and height.");
     }
+    if (shape !== "rectangle") crop.shape = shape;
     return crop;
   };
   const redraw = () => {
     const g = c.getContext("2d");
     g.clearRect(0, 0, c.width, c.height);
     g.drawImage(source, 0, 0, c.width, c.height);
+    hint.textContent = shape === "rectangle"
+      ? "Drag across the image to choose the area to keep, or enter percentages."
+      : "Drag across the image to place and size the shape. The area outside the shape becomes transparent.";
     try {
       const cr = read();
       const x = cr.left * c.width, y = cr.top * c.height;
       const w = (1 - cr.left - cr.right) * c.width, h = (1 - cr.top - cr.bottom) * c.height;
-      g.fillStyle = "#00000099";
-      g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, h);
-      g.fill("evenodd");
-      g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+      if (cr.shape) {
+        const overlay = makeCanvas(c.width, c.height);
+        const og = overlay.getContext("2d");
+        og.fillStyle = "#00000099";
+        og.fillRect(0, 0, overlay.width, overlay.height);
+        og.globalCompositeOperation = "destination-out";
+        cropShapePath(og, cr.shape, x, y, w, h);
+        og.fill();
+        g.drawImage(overlay, 0, 0);
+        cropShapePath(g, cr.shape, x, y, w, h);
+        g.strokeStyle = "#00000099"; g.lineWidth = 4; g.stroke();
+        g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.stroke();
+      } else {
+        g.fillStyle = "#00000099";
+        g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, h);
+        g.fill("evenodd");
+        g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+      }
       error.textContent = "";
     } catch (e) { error.textContent = e.message; }
   };
@@ -411,11 +487,15 @@ function cropDialog() {
   c.addEventListener("pointercancel", () => { start = null; });
   Object.values(inputs).forEach((input) => input.addEventListener("input", redraw));
   const reset = el("button", {type: "button", id: "crop-reset", onclick: () => {
+    shape = "rectangle";
+    updateShapes();
     Object.values(inputs).forEach((input) => input.value = "0"); redraw();
   }}, "Reset crop");
   openDialog("Crop image",
+    el("div", {class: "crop-shape-label"}, "Crop shape"),
+    shapePicker,
     el("div", {class: "design-preview-host"}, c),
-    el("p", {class: "muted"}, "Drag across the image to choose the area to keep, or enter percentages."),
+    hint,
     fields, reset, error,
     dialogActions("Apply crop", () => {
       checkTarget(o, reference);
@@ -442,7 +522,7 @@ function applyCrop(o, crop) {
   o.x = clamp(round(o.x + p.x, 3), -500, 500);
   o.y = clamp(round(o.y + p.y, 3), -500, 500);
   o.w = round(w, 3); o.h = round(h, 3);
-  if (Object.values(crop).some((v) => v > 0)) o.crop = {...crop};
+  if (crop.shape || ["left", "top", "right", "bottom"].some((side) => crop[side] > 0)) o.crop = {...crop};
   else delete o.crop;
 }
 

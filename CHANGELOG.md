@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.19.0] - 2026-12-27
+
+### Added
+
+- Added star, ellipse, heart, triangle, and hexagon image crop shapes with transparent areas and matching cut lines.
+
 ## [0.18.0] - 2026-12-27
 
 ### Added

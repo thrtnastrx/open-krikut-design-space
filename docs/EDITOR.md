@@ -167,7 +167,7 @@ the printer before starting another job.
 - **Warp:** Apply arc, wave, flag, bulge, pinch, twist, or perspective effects.
 - **Monogram:** Create monograms with one to three letters in five styles.
 - **Curved text:** Curve text upward or downward and adjust letter spacing. The selection controls sit outside the curved text. The font menu displays each font name in that font.
-- **Crop:** Crop an image by dragging or entering percentages. The original image is retained.
+- **Crop:** Choose Rectangle to keep the original rectangular crop, or choose Star, Ellipse, Heart, Triangle, or Hexagon. Drag across the image or enter percentages to set the area. Shaped crops make the area outside the shape transparent, so the cut line follows the shape. The original image is retained, and **Reset crop** restores the full image.
 - **Photo & pattern fill:** Fill shapes and text with a photo or a repeating pattern.
 - **Split into colors:** Separate an image into up to nine recolorable, grouped layers.
 - **Cut interior holes:** Enable this option in the sheet settings to cut enclosed holes. It is off by default and has not been verified on StickerPix hardware. Holes smaller than 1 mm are ignored.

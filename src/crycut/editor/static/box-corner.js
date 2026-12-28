@@ -248,6 +248,9 @@ function boxCornerObjectSource(o) {
   const crop = o.type === "image" && o.crop ? o.crop : {left: 0, top: 0, right: 0, bottom: 0};
   const cw = sw * (1 - crop.left - crop.right), ch = sh * (1 - crop.top - crop.bottom);
   const c = makeCanvas(cw * scale, ch * scale);
+  if (crop.shape) {
+    return {source: cropImageCanvas(source, crop, c.width, c.height), attribution: asset.attribution || null};
+  }
   c.getContext("2d").drawImage(source, sw * crop.left, sh * crop.top, cw, ch, 0, 0, c.width, c.height);
   return {source: c, attribution: asset.attribution || null};
 }

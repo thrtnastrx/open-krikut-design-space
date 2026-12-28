@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.19.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added star, ellipse, heart, triangle, and hexagon image crop shapes with transparent areas and matching cut lines."
+      ]
+    }
+  },
+  {
     "version": "0.18.0",
     "date": "2026-12-27",
     "changes": {

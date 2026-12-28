@@ -439,10 +439,16 @@ function drawBaseArtwork(c, o) {
     if (o.crop) {
       const sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height;
       const cr = o.crop;
+      c.save();
+      if (cr.shape) {
+        cropShapePath(c, cr.shape, -o.w / 2, -o.h / 2, o.w, o.h);
+        c.clip();
+      }
       c.drawImage(source,
         sw * cr.left, sh * cr.top,
         sw * (1 - cr.left - cr.right), sh * (1 - cr.top - cr.bottom),
         -o.w / 2, -o.h / 2, o.w, o.h);
+      c.restore();
     } else c.drawImage(source, -o.w / 2, -o.h / 2, o.w, o.h);
   } else if (o.type === "text") {
     if (specialText(o)) {
