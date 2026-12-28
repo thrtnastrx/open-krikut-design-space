@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.21.0",
+    "date": "2026-12-28",
+    "changes": {
+      "Added": [
+        "Add a First aid supplies sticker sized for the bandage organizer front."
+      ]
+    }
+  },
+  {
     "version": "0.20.1",
     "date": "2026-12-27",
     "changes": {

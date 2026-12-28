@@ -174,7 +174,7 @@ the printer before starting another job.
 
 ## Templates
 
-**Templates** contains 571 editable templates that work offline and fit the 96 × 170 mm sheet with its default margins. Search by name or content, choose a category, or filter by collection. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later; saved templates appear under **My templates**.
+**Templates** contains 572 editable templates that work offline and fit the 96 × 170 mm sheet with its default margins. Search by name or content, choose a category, or filter by collection. Change text and replace images before adding a template to the sheet. Select objects and choose **Save selection as template** to reuse them later; saved templates appear under **My templates**.
 
 | Collection | Templates | License |
 | --- | ---: | --- |
@@ -190,7 +190,9 @@ the printer before starting another job.
 | [Circuit Stickers](https://github.com/morganrstewart/circuitStickers) | 11 | MIT |
 | [Workshop SVG Labels](https://github.com/bretttolbert/svg-labels) | 2 | CC0 1.0 |
 | [blabel](https://github.com/Edinburgh-Genome-Foundry/blabel) | 3 | MIT |
-| Classic templates | 6 | Unlicense |
+| Classic templates | 7 | Unlicense |
+
+The **First aid supplies** template is 114 × 34 mm, sized for the flat 120.1 × 40 mm panel on the front of the bandage organizer. That width is larger than the 96 mm sheet, so the template is placed rotated. After cutting, rotate the sticker 90° clockwise so the cross is on the left and the text reads left to right. The default 1.25 mm cut border makes the cut about 116.5 × 36.5 mm, inset from the panel edges.
 
 Choose **Licenses** in the Templates dialog to read the source and license notices. The same notices are included in `src/crycut/editor/template_data/LICENSES.txt`.
 

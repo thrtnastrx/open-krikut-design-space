@@ -88,6 +88,24 @@ const builtInTemplates = [
     ]
   },
   {
+    id: "first-aid", name: "First aid supplies", category: "First aid",
+    // 114 × 34 mm, stored rotated so it fits the 96 mm sheet width.
+    // Rotate 90° clockwise after cutting to match the organizer front.
+    build: () => {
+      const red = "#c62828";
+      return [
+        templateShape("rect", 0, 0, 34, 114, "#fffdf8", {
+          radius: 3, stroke: red, strokeWidth: 0.6, name: "Sticker"
+        }),
+        templateShape("rect", 0, 40, 6.5, 18, red, {radius: 0.8, name: "Cross upright"}),
+        templateShape("rect", 0, 40, 18, 6.5, red, {radius: 0.8, name: "Cross bar"}),
+        templateText("Label", "first aid supplies", 0, -14, 80, 14, red, {
+          rotation: -90, font: "Arial"
+        })
+      ];
+    }
+  },
+  {
     id: "badge", name: "Celebration badge", category: "Celebrations",
     build: () => [
       templateShape("ellipse", 0, 0, 64, 64, "#ffe0d6", {
