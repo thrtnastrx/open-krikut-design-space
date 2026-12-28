@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.1",
+    "date": "2026-12-28",
+    "changes": {
+      "Added": [
+        "Add the public repository README and editor screenshots."
+      ]
+    }
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-28",
     "changes": {
