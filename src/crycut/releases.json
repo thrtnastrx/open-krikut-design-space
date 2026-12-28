@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.3",
+    "date": "2026-12-28",
+    "changes": {
+      "Changed": [
+        "Replace the first README screenshot with the updated Christmas sheet."
+      ]
+    }
+  },
+  {
     "version": "0.22.2",
     "date": "2026-12-28",
     "changes": {

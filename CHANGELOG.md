@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.22.3] - 2026-12-28
+
+### Changed
+
+- Replace the first README screenshot with the updated Christmas sheet.
+
 ## [0.22.2] - 2026-12-28
 
 ### Changed

@@ -5,7 +5,7 @@ Cricut StickerPix. Design a 96 × 170 mm sheet, add text, shapes, photos, and
 templates, then print and cut over Bluetooth. Everything runs on your computer.
 No Cricut account or Design Space is required.
 
-Current version: **0.22.2**
+Current version: **0.22.3**
 
 ## Screenshots
 
