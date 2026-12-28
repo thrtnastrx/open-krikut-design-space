@@ -129,4 +129,4 @@ and a patch version for fixes:
 
 The script updates the application, package metadata, lock file, and
 [changelog](../CHANGELOG.md). The Mac build reads the same application version.
-Click the version number in either editor to read the changelog.
+Click the application icon in either editor to read the changelog.

@@ -29,7 +29,12 @@ def test_versions_and_changelog_are_consistent():
 def test_editor_serves_version(editor):  # noqa: F811
     status, page = request(editor, "/")
     assert status == 200
-    assert f">v{version.VERSION}</button>".encode() in page
+    assert f"<title>Open Krikut Design Space v{version.VERSION}</title>".encode() in page
+    header = page.split(b'<header class="topbar">', 1)[1].split(b"</header>", 1)[0]
+    brand = header.split(b'<div class="brand">', 1)[1].split(b"</div>", 1)[0]
+    assert b'class="logo"' in brand
+    assert b"Open Krikut Design Space" not in header
+    assert version.VERSION.encode() not in header
     assert b"__APP_VERSION__" not in page
     assert request(editor, "/version.js")[0] == 200
     status, info = request(editor, "/api/version")

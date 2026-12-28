@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.17.1",
+    "date": "2026-12-27",
+    "changes": {
+      "Changed": [
+        "Show only the application icon on the main page and display the application name and version in the Mac window header and browser tab title."
+      ]
+    }
+  },
+  {
     "version": "0.17.0",
     "date": "2026-12-27",
     "changes": {

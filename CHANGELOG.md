@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.17.1] - 2026-12-27
+
+### Changed
+
+- Show only the application icon on the main page and display the application name and version in the Mac window header and browser tab title.
+
 ## [0.17.0] - 2026-12-27
 
 ### Added

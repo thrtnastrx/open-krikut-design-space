@@ -239,7 +239,7 @@ The **General** section stores the automatic draft preference for closing the ed
 
 ## Version
 
-Select the version number beside the application name to view the changelog. The Mac app also displays its version in the window subtitle. See [CHANGELOG.md](../CHANGELOG.md). For each distinct change, run:
+Select the application icon to view the changelog. The application name and version appear in the Mac app window header and in the web editor's browser tab title. See [CHANGELOG.md](../CHANGELOG.md). For each distinct change, run:
 
 ```bash
 .venv/bin/python scripts/bump_version.py minor "Description of the new feature"

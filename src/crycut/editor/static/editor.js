@@ -487,9 +487,11 @@ function redo() {
   restore(redoStack.pop());
 }
 
+const appTitle = document.title;
+
 function updateSaveState() {
   $("save-state").textContent = dirty() ? "Unsaved changes" : savedName ? "Saved" : "New project";
-  document.title = `${dirty() ? "* " : ""}${doc.name} — Open Krikut Design Space`;
+  document.title = `${dirty() ? "* " : ""}${doc.name} — ${appTitle}`;
 }
 
 function sync() {
