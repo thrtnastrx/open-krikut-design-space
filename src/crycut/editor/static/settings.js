@@ -80,6 +80,12 @@ registerSettingsSection("general", "General", (context) => {
         : "Off: the editor asks whether to save your projects or keep drafts before closing with unsaved changes."));
 });
 
+registerSettingsSection("drafts", "Stored drafts", () => {
+  const host = el("div", {id: "stored-drafts"});
+  renderStoredDrafts(host);
+  return host;
+});
+
 registerSettingsSection("edited-photos", "My photos", (context) => {
   const value = context.value.editedPhotos || "project";
   const options = [

@@ -329,6 +329,10 @@ dialog.library-dialog:has(.template-library) { width: min(1120px, 96vw); }
   .template-library .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.stored-drafts { display: grid; gap: 10px; }
+.stored-draft { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 12px; border: 1px solid var(--theme-a5cdc3, #a5cdc3); border-radius: 8px; }
+.stored-draft strong { display: block; }
+.stored-draft small { display: block; margin-top: 3px; color: var(--theme-46565c, #46565c); }
 .settings-closing { padding: 18px; border: 1px solid var(--theme-a5cdc3, #a5cdc3); border-radius: 8px; background: var(--theme-eaf4f1, #eaf4f1); }
 .settings-closing h4 { margin: 0 0 12px; font-size: 14px; }
 .settings-closing p { margin: 8px 0 0; line-height: 1.5; color: var(--theme-46565c, #46565c); }

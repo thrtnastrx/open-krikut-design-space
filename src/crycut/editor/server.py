@@ -51,7 +51,9 @@ from .artwork import (
 from .background import remove_background, unavailable_reason
 
 STATIC = Path(__file__).with_name("static")
-MAX_BODY = 80 * 1024 * 1024
+# Projects embed their images. A draft with several full-size photos can exceed
+# 80 MiB, so the local editor accepts requests up to 128 MiB.
+MAX_BODY = 128 * 1024 * 1024
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),

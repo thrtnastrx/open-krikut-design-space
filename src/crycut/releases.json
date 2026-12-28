@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-12-28",
+    "changes": {
+      "Added": [
+        "Restore large project drafts and add Settings → Stored drafts so a draft can be deleted."
+      ]
+    }
+  },
+  {
     "version": "0.21.0",
     "date": "2026-12-28",
     "changes": {

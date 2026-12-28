@@ -11,6 +11,7 @@ let draftQueue = Promise.resolve();
 let persistedSession = null;
 let draftStorageBlocked = false;
 let retainedDraftTabs = [];
+let draftRestoreFailures = [];
 let objectClipboard = null;
 
 function createProjectTab(name = "Untitled") {
@@ -408,7 +409,11 @@ function sessionDraft() {
     savedName: active.savedName,
     sessionVersion: 2,
     activeTab: activeProjectTab.id,
-    tabs: [...tabs, ...retainedDraftTabs]
+    tabs: [...tabs, ...retainedDraftTabs.map((entry) => {
+      const stored = {...entry};
+      delete stored.restoreError;
+      return stored;
+    })]
   };
 }
 
@@ -440,7 +445,7 @@ async function restoreProjectTabs() {
     if (draft) {
       let entries;
       if (draft.sessionVersion === 2) {
-        if (!Array.isArray(draft.tabs) || !draft.tabs.length) {
+        if (!Array.isArray(draft.tabs)) {
           throw new Error("The stored session does not contain any project tabs.");
         }
         entries = draft.tabs;
@@ -459,8 +464,9 @@ async function restoreProjectTabs() {
           else tab.savedState = JSON.stringify(tab.doc);
           restored.push(tab);
         } catch (error) {
+          entry.restoreError = error.message || String(error);
           retainedDraftTabs.push(entry);
-          failures.push(`${entry && entry.project && entry.project.name || "Untitled"}: ${error.message || String(error)}`);
+          failures.push(`${entry && entry.project && entry.project.name || "Untitled"}: ${entry.restoreError}`);
         }
       }
       if (restored.length) {
@@ -470,7 +476,9 @@ async function restoreProjectTabs() {
         draftStorageBlocked = true;
       }
       if (failures.length) {
-        toast("Could not restore some project tabs. Their stored drafts were preserved. " + failures.join("; "), true);
+        // Keep the draft and list it under Settings → Stored drafts. A launch
+        // toast would repeat until the user deletes or restores that draft.
+        draftRestoreFailures = failures;
       }
     }
   } catch (error) {
@@ -667,6 +675,106 @@ document.addEventListener("paste", (e) => {
 $("new-tab").onclick = () => attempt(newProjectTab);
 $("copy-objects").onclick = () => copySelectedObjects();
 $("paste-objects").onclick = () => attempt(pasteObjects);
+
+function storedDraftEntries(draft) {
+  if (!draft) return [];
+  if (draft.sessionVersion === 2 && Array.isArray(draft.tabs)) return draft.tabs;
+  if (draft.project) {
+    return [{
+      id: typeof draft.id === "string" ? draft.id : "legacy-draft",
+      project: draft.project,
+      dirty: draft.dirty,
+      savedName: draft.savedName
+    }];
+  }
+  return [];
+}
+
+function formatDraftSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function listStoredDrafts() {
+  const draft = await draftDB("readonly");
+  const openIds = new Set(projectTabs.map((tab) => tab.id));
+  const failed = new Map(retainedDraftTabs.map((entry) => [
+    entry.id, entry.restoreError || "Could not restore this draft."
+  ]));
+  return storedDraftEntries(draft).map((entry, index) => {
+    const id = typeof entry.id === "string" ? entry.id : `draft-${index}`;
+    let status = "Stored";
+    if (failed.has(entry.id)) status = "Could not restore";
+    else if (openIds.has(entry.id)) status = "Open";
+    let bytes = 0;
+    try { bytes = JSON.stringify(entry).length; } catch { bytes = 0; }
+    return {
+      id,
+      name: (entry.project && entry.project.name) || "Untitled",
+      bytes,
+      dirty: !!entry.dirty,
+      status,
+      error: failed.get(entry.id) || ""
+    };
+  });
+}
+
+async function deleteStoredDraft(id) {
+  const target = (await listStoredDrafts()).find((entry) => entry.id === id);
+  if (!target) throw new Error("That draft is no longer stored.");
+  const confirmed = await confirmAction(
+    "Delete draft?",
+    `Delete the stored draft “${target.name}”? This cannot be undone. Saved projects and photos will stay.`,
+    "Delete draft"
+  );
+  if (!confirmed) return false;
+  retainedDraftTabs = retainedDraftTabs.filter((entry) => entry.id !== id);
+  draftRestoreFailures = retainedDraftTabs.map((entry) =>
+    `${(entry.project && entry.project.name) || "Untitled"}: ${entry.restoreError || "Could not restore this draft."}`);
+  const openIndex = projectTabs.findIndex((tab) => tab.id === id);
+  if (openIndex >= 0) {
+    captureProjectTab();
+    projectTabs.splice(openIndex, 1);
+    if (!projectTabs.length) projectTabs.push(createProjectTab());
+    activateProjectTab(projectTabs[Math.min(openIndex, projectTabs.length - 1)]);
+  }
+  draftStorageBlocked = false;
+  await persistDrafts();
+  return true;
+}
+
+function renderStoredDrafts(host) {
+  host.replaceChildren(el("p", {class: "muted"}, "Loading stored drafts…"));
+  listStoredDrafts().then((drafts) => {
+    if (!host.isConnected) return;
+    const intro = el("p", {},
+      "These are the project drafts kept for the next launch. Deleting a draft does not delete a saved project or photos.");
+    if (!drafts.length) {
+      host.replaceChildren(intro, el("p", {class: "muted", id: "stored-drafts-empty"}, "No stored drafts."));
+      return;
+    }
+    host.replaceChildren(intro, el("div", {class: "stored-drafts", id: "stored-drafts-list"},
+      ...drafts.map((draft) => el("div", {class: "stored-draft", "data-draft-id": draft.id},
+        el("div", {},
+          el("strong", {}, draft.name),
+          el("small", {}, `${draft.status} · ${formatDraftSize(draft.bytes)}${draft.dirty ? " · Unsaved changes" : ""}`),
+          draft.error ? el("small", {}, draft.error) : null),
+        el("button", {
+          type: "button", class: "danger", "data-delete-draft": draft.id,
+          onclick: () => attempt(async () => {
+            if (await deleteStoredDraft(draft.id)) {
+              closeDialog();
+              await settingsDialog("drafts");
+            }
+          })
+        }, "Delete draft")))));
+  }).catch((error) => {
+    if (!host.isConnected) return;
+    host.replaceChildren(el("p", {class: "settings-error", role: "alert"},
+      "Could not read stored drafts. The draft file was left unchanged. " + (error.message || String(error))));
+  });
+}
 
 window.addEventListener("pagehide", () => {
   if (tabsReady && !draftStorageBlocked && persistedSession !== sessionSignature()) {

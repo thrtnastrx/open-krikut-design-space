@@ -119,7 +119,9 @@ groups, images, and background masks.
 
 Closing a tab with unsaved changes asks whether to save or discard those changes.
 Closing a tab does not delete its saved project. All open tabs and their drafts
-are restored automatically the next time the editor starts.
+are restored automatically the next time the editor starts. A draft that cannot
+be restored stays stored and is listed in **Settings → Stored drafts**, where it
+can be deleted. The editor does not repeat a restore error on every launch.
 
 Enable **Settings → General → Automatically keep drafts when closing** to close
 the window or quit without a confirmation popup. You can also enable it with the
@@ -249,7 +251,7 @@ The **Appearance** section offers Default, Dark, Ocean blue, Lavender, Rose, War
 
 Hold **Ctrl** and scroll the mouse wheel over the workspace to zoom the canvas in or out. On a Mac, **Command** and the mouse wheel also work. Scrolling without either key scrolls the workspace normally.
 
-The **General** section stores the automatic draft preference for closing the editor. The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
+The **General** section stores the automatic draft preference for closing the editor. **Stored drafts** lists each kept project draft, including a draft that could not be restored. **Delete draft** asks for confirmation and removes only that draft. Saved projects and photos stay. The **Editor** section stores the snapping and cut-outline preferences. To add another setting, register it in `src/crycut/editor/settings.py` with `register_setting()` and add a section in `src/crycut/editor/static/settings.js` with `registerSettingsSection()`.
 
 ## Version
 

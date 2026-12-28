@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.22.0] - 2026-12-28
+
+### Added
+
+- Restore large project drafts and add Settings → Stored drafts so a draft can be deleted.
+
 ## [0.21.0] - 2026-12-28
 
 ### Added
