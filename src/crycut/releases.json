@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.2",
+    "date": "2026-12-28",
+    "changes": {
+      "Changed": [
+        "Replace the README screenshots with the chosen sheet, templates, and free images views."
+      ]
+    }
+  },
+  {
     "version": "0.22.1",
     "date": "2026-12-28",
     "changes": {

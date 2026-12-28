@@ -5,21 +5,21 @@ Cricut StickerPix. Design a 96 × 170 mm sheet, add text, shapes, photos, and
 templates, then print and cut over Bluetooth. Everything runs on your computer.
 No Cricut account or Design Space is required.
 
-Current version: **0.22.1**
+Current version: **0.22.2**
 
 ## Screenshots
 
-The sheet editor, with a built-in sticker and the cut outline:
+The sheet editor, with a Christmas sticker sheet and cut outlines:
 
-![Sticker sheet editor showing a first aid supplies sticker and its cut outline](docs/screenshots/editor-sheet.png)
+![Sticker sheet editor showing a Christmas sheet with cut outlines](docs/screenshots/sheet.png)
 
-Templates, including the First aid supplies sticker:
+Templates:
 
-![Templates dialog showing the First aid supplies template](docs/screenshots/editor-templates.png)
+![Templates dialog showing sticker templates](docs/screenshots/templates.png)
 
-Settings, including stored drafts:
+Free images:
 
-![Settings dialog showing the Stored drafts section](docs/screenshots/editor-settings-drafts.png)
+![Free images dialog showing included images](docs/screenshots/free-images.png)
 
 Printer setup, status, and print progress screenshots are in
 [docs/screenshots](docs/screenshots/).
