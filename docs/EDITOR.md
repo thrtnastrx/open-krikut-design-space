@@ -91,7 +91,10 @@ open "dist/Open Krikut Design Space.app"
 
 The app is created at `dist/Open Krikut Design Space.app` and includes Python, the editor's
 dependencies, and prebuilt native helpers. It is signed locally and is intended
-for this Mac. The build does not copy it to Applications.
+for this Mac. The build does not copy it to Applications. Published builds are
+on [GitHub Releases](https://github.com/thrtnastrx/open-krikut-design-space/releases).
+After a version bump, run `.venv/bin/python scripts/publish_macos_release.py`
+to build that version and upload the Mac app zip.
 
 When the original project directory still exists, the app uses that directory's
 `editor-data/` and `config/printer.json`, sharing saved projects and printer

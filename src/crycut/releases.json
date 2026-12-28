@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.5",
+    "date": "2026-12-28",
+    "changes": {
+      "Added": [
+        "Publish the matching Mac app to GitHub Releases after each version."
+      ]
+    }
+  },
+  {
     "version": "0.22.4",
     "date": "2026-12-28",
     "changes": {

@@ -5,7 +5,7 @@ Cricut StickerPix. Design a 96 × 170 mm sheet, add text, shapes, photos, and
 templates, then print and cut over Bluetooth. Everything runs on your computer.
 No Cricut account or Design Space is required.
 
-Current version: **0.22.4**
+Current version: **0.22.5**
 
 ## Screenshots
 
@@ -72,6 +72,16 @@ open "dist/Open Krikut Design Space.app"
 ```
 
 The Mac app is described in the [editor guide](docs/EDITOR.md#mac-app).
+Each version also has a Mac app zip on the
+[GitHub Releases](https://github.com/thrtnastrx/open-krikut-design-space/releases)
+page. After a version bump, publish the matching app with:
+
+```bash
+.venv/bin/python scripts/publish_macos_release.py
+```
+
+The release zip contains the app only. It does not include editor projects,
+drafts, photos, or printer settings.
 
 Command-line projects still work:
 

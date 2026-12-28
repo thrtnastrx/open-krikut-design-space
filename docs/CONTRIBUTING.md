@@ -130,3 +130,10 @@ and a patch version for fixes:
 The script updates the application, package metadata, lock file, and
 [changelog](../CHANGELOG.md). The Mac build reads the same application version.
 Click the application icon in either editor to read the changelog.
+
+After the version bump is committed and pushed to `main`, publish the matching
+Mac app to GitHub Releases:
+
+```bash
+.venv/bin/python scripts/publish_macos_release.py
+```
