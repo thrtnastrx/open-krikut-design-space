@@ -429,3 +429,157 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   start();
 });
+
+/* ---------- Saving cropped and background-removed images ---------- */
+
+const editedPhotoOptions = [
+  ["project", "Only this project"],
+  ["new", "Save as new image in My photos"],
+  ["replace", "Replace imported photo in My photos"]
+];
+let editedPhotoQueue = Promise.resolve();
+
+function hasPhotoEdits(o) {
+  return !!(o && o.type === "image" && (o.crop || o.mask || o.removeWhite));
+}
+
+function editedPhotoChoice(id) {
+  let touched = false;
+  const select = designSelect(editedPhotoOptions,
+    (editorSettings && editorSettings.editedPhotos) || "project", {id});
+  select.addEventListener("change", () => { touched = true; });
+  const ready = (async () => {
+    try {
+      await waitForSettingsChanges();
+      const result = await api("/api/settings");
+      if (editorSettings) editorSettings.editedPhotos = result.settings.editedPhotos;
+      if (!touched) select.value = result.settings.editedPhotos || "project";
+    } catch {
+      // Use the last loaded setting if the current setting cannot be read.
+    }
+  })();
+  const element = el("label", {class: "edited-photo-choice"},
+    el("span", {}, "Save edited image"), select);
+  return {
+    element, select, ready,
+    get mode() { return select.value; },
+    get touched() { return touched; }
+  };
+}
+
+function renderEditedPhoto(o) {
+  const asset = assetPool.get(o.asset);
+  const source = imageSource(o);
+  if (!asset || !source) throw new Error("The image is not available.");
+  const entry = images.get(o.asset);
+  const original = entry ? entry.image : source;
+  const sw = asset.kind === "svg" ? asset.width
+    : (original.naturalWidth || original.width || asset.width);
+  const sh = asset.kind === "svg" ? asset.height
+    : (original.naturalHeight || original.height || asset.height);
+  const crop = o.crop || {left: 0, top: 0, right: 0, bottom: 0};
+  const w = sw * (1 - crop.left - crop.right);
+  const h = sh * (1 - crop.top - crop.bottom);
+  let scale = asset.kind === "svg" ? 1500 / Math.max(sw, sh) : 1;
+  scale = Math.min(scale, 4096 / Math.max(w, h), Math.sqrt(16000000 / (w * h)));
+  for (let attemptIndex = 0; attemptIndex < 5; attemptIndex++) {
+    const width = Math.max(1, Math.round(w * scale));
+    const height = Math.max(1, Math.round(h * scale));
+    const c = cropImageCanvas(source, crop, width, height);
+    const src = c.toDataURL("image/png");
+    if (src.startsWith("data:image/png;base64,") && src.length < 40 * 1024 * 1024) {
+      return {src, width, height, kind: "png"};
+    }
+    scale *= .7;
+  }
+  throw new Error("The edited image is too large to save to My photos.");
+}
+
+function saveEditedPhoto(o, mode, edit = "edited") {
+  if (!mode || mode === "project") return Promise.resolve(null);
+  let body;
+  let original;
+  try {
+    original = assetPool.get(o.asset);
+    if (!original) throw new Error("The image is not available.");
+    body = {asset: renderEditedPhoto(o), mode, edit, name: o.name || "Image"};
+    if (original.attribution) body.attribution = original.attribution;
+  } catch (error) {
+    toast("Could not save to My photos: " + (error.message || String(error)), true);
+    return Promise.resolve(null);
+  }
+  const run = async () => {
+    try {
+      if (mode === "replace") {
+        const warnings = await syncPhotoLibrary();
+        if (warnings.length) throw new Error(warnings[0]);
+      }
+      body.sourceId = await photoLibraryId(original.src);
+      if (!body.sourceId) throw new Error("Could not identify the original image.");
+      const result = await api("/api/photos/save-edited", body);
+      toast(result.mode === "replace"
+        ? `Replaced “${result.name}” in My photos.`
+        : `Saved “${result.name}” to My photos.`);
+      return result;
+    } catch (error) {
+      toast("The edit is applied to this project, but My photos could not be updated: " +
+        (error.message || String(error)), true);
+      return null;
+    }
+  };
+  editedPhotoQueue = editedPhotoQueue.then(run, run);
+  return editedPhotoQueue;
+}
+
+function saveAppliedPhotoEdit(o, choice, edit, changed, previouslyEdited) {
+  const mode = choice.mode;
+  if (mode === "project") return Promise.resolve(null);
+  if (!choice.touched) {
+    if (!changed && !hasPhotoEdits(o)) return Promise.resolve(null);
+    if (!hasPhotoEdits(o) && (mode !== "replace" || !previouslyEdited)) return Promise.resolve(null);
+  }
+  return saveEditedPhoto(o, mode, edit);
+}
+
+function saveEditedPhotoDialog() {
+  const o = requireObject((item) => hasPhotoEdits(item), "Select a cropped image or an image with its background removed.");
+  const reference = doc;
+  const choice = editedPhotoChoice("edited-photo-save-mode");
+  const error = el("p", {class: "dialog-error", role: "alert"});
+  const preview = renderEditedPhoto(o);
+  const image = el("img", {src: preview.src, alt: "Edited image", class: "design-preview"});
+  openDialog("Save edited image to My photos",
+    el("div", {class: "design-preview-host"}, image),
+    choice.element,
+    el("p", {class: "muted"}, "Replacing changes only the copy in My photos. The original file on your computer stays unchanged."),
+    error,
+    dialogActions("Save to My photos", () => {
+      checkTarget(o, reference);
+      if (choice.mode === "project") {
+        throw new Error("Choose whether to save a new image or replace the imported photo.");
+      }
+      closeDialog();
+      saveEditedPhoto(o, choice.mode, "edited");
+    }, error));
+  if (choice.mode === "project") {
+    choice.select.value = "new";
+    choice.ready.then(() => {
+      if (choice.mode === "project") choice.select.value = "new";
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const button = el("button", {
+    type: "button", id: "save-edited-photo", class: "wide", hidden: true,
+    onclick: () => attempt(saveEditedPhotoDialog)
+  }, "Save edited image to My photos");
+  $("image-fields").append(button);
+  $("p-removeWhite").addEventListener("change", () => {
+    const o = current();
+    if (!o || o.type !== "image" || o.locked) return;
+    const mode = (editorSettings && editorSettings.editedPhotos) || "project";
+    if (mode === "project" || (!o.removeWhite && mode !== "replace")) return;
+    saveEditedPhoto(o, mode, "background");
+  });
+});

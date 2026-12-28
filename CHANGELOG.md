@@ -4,6 +4,16 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.20.0] - 2026-12-27
+
+### Added
+
+- Save cropped and background-removed images to My photos as new images, or automatically replace the imported photo using Settings → My photos.
+
+### Changed
+
+- Crop shapes appear only after dragging across the image, and created crop shapes can be moved by dragging inside them or using the arrow keys.
+
 ## [0.19.0] - 2026-12-27
 
 ### Added

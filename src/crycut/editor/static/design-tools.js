@@ -390,6 +390,7 @@ function cropDialog() {
     fields.append(designField(`${side[0].toUpperCase() + side.slice(1)} (%)`, inputs[side]));
   }
   let shape = cropShapes.includes(initial.shape) ? initial.shape : "rectangle";
+  let pendingShape = false;
   const shapeButtons = {};
   const shapePicker = el("div", {class: "crop-shapes", role: "group", "aria-label": "Crop shape"});
   for (const name of ["rectangle", ...cropShapes]) {
@@ -397,19 +398,10 @@ function cropDialog() {
     const button = el("button", {
       type: "button", id: "crop-shape-" + name, "aria-pressed": String(shape === name),
       onclick: () => {
-        const previous = shape;
+        if (start) return;
         shape = name;
-        if (previous === "rectangle" && shape !== "rectangle" &&
-            Object.values(inputs).every((input) => input.value !== "" && Number(input.value) === 0)) {
-          // Start with an undistorted shape centered on the image.
-          const fullW = o.w / (1 - initial.left - initial.right);
-          const fullH = o.h / (1 - initial.top - initial.bottom);
-          const side = Math.min(fullW, fullH);
-          const horizontal = round((1 - side / fullW) * 50, 2);
-          const vertical = round((1 - side / fullH) * 50, 2);
-          inputs.left.value = inputs.right.value = String(horizontal);
-          inputs.top.value = inputs.bottom.value = String(vertical);
-        }
+        pendingShape = name !== "rectangle";
+        c.style.cursor = "crosshair";
         updateShapes();
         redraw();
       }
@@ -437,9 +429,16 @@ function cropDialog() {
     const g = c.getContext("2d");
     g.clearRect(0, 0, c.width, c.height);
     g.drawImage(source, 0, 0, c.width, c.height);
+    const apply = $("design-apply");
+    if (apply && c.isConnected) apply.disabled = pendingShape;
+    if (pendingShape) {
+      hint.textContent = `Drag across the image to create the ${shape} crop.`;
+      error.textContent = "";
+      return;
+    }
     hint.textContent = shape === "rectangle"
       ? "Drag across the image to choose the area to keep, or enter percentages."
-      : "Drag across the image to place and size the shape. The area outside the shape becomes transparent.";
+      : "Drag inside the shape to move it, or drag outside it to create a new one. The area outside the shape becomes transparent.";
     try {
       const cr = read();
       const x = cr.left * c.width, y = cr.top * c.height;
@@ -466,41 +465,127 @@ function cropDialog() {
     } catch (e) { error.textContent = e.message; }
   };
   let start = null;
+  let moving = null;
+  let activePointer = null;
   const point = (e) => {
     const r = c.getBoundingClientRect();
     return {x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1)};
   };
+  const insideShape = (p) => {
+    if (pendingShape || shape === "rectangle") return false;
+    try {
+      const cr = read();
+      const g = c.getContext("2d");
+      cropShapePath(g, shape, cr.left * c.width, cr.top * c.height,
+        (1 - cr.left - cr.right) * c.width, (1 - cr.top - cr.bottom) * c.height);
+      return g.isPointInPath(p.x * c.width, p.y * c.height);
+    } catch { return false; }
+  };
+  const moveCrop = (original, dx, dy) => {
+    const w = 1 - original.left - original.right;
+    const h = 1 - original.top - original.bottom;
+    const left = clamp(original.left + dx, 0, Math.max(0, 1 - w));
+    const top = clamp(original.top + dy, 0, Math.max(0, 1 - h));
+    inputs.left.value = String(round(left * 100, 4));
+    inputs.right.value = String(round(Math.max(0, 1 - left - w) * 100, 4));
+    inputs.top.value = String(round(top * 100, 4));
+    inputs.bottom.value = String(round(Math.max(0, 1 - top - h) * 100, 4));
+    redraw();
+  };
   c.addEventListener("pointerdown", (e) => {
-    start = point(e); c.setPointerCapture(e.pointerId);
+    if (e.button !== 0 || start) return;
+    start = point(e);
+    activePointer = e.pointerId;
+    moving = insideShape(start) ? read() : null;
+    if (moving) c.style.cursor = "grabbing";
+    c.setPointerCapture(e.pointerId);
   });
   c.addEventListener("pointermove", (e) => {
-    if (!start) return;
     const p = point(e);
+    if (!start) {
+      c.style.cursor = insideShape(p) ? "grab" : "crosshair";
+      return;
+    }
+    if (e.pointerId !== activePointer) return;
+    if (moving) {
+      moveCrop(moving, p.x - start.x, p.y - start.y);
+      return;
+    }
     if (Math.abs(p.x - start.x) < .02 || Math.abs(p.y - start.y) < .02) return;
+    pendingShape = false;
     inputs.left.value = String(round(Math.min(start.x, p.x) * 100, 2));
     inputs.right.value = String(round((1 - Math.max(start.x, p.x)) * 100, 2));
     inputs.top.value = String(round(Math.min(start.y, p.y) * 100, 2));
     inputs.bottom.value = String(round((1 - Math.max(start.y, p.y)) * 100, 2));
     redraw();
   });
-  c.addEventListener("pointerup", () => { start = null; });
-  c.addEventListener("pointercancel", () => { start = null; });
-  Object.values(inputs).forEach((input) => input.addEventListener("input", redraw));
+  const finishPointer = (e) => {
+    if (!start || e.pointerId !== activePointer) return;
+    if (e.type !== "pointerup" && moving) {
+      for (const side of ["left", "top", "right", "bottom"]) {
+        inputs[side].value = String(round(moving[side] * 100, 4));
+      }
+      redraw();
+    }
+    start = null;
+    moving = null;
+    activePointer = null;
+    c.style.cursor = insideShape(point(e)) ? "grab" : "crosshair";
+  };
+  c.addEventListener("pointerup", finishPointer);
+  c.addEventListener("pointercancel", finishPointer);
+  c.addEventListener("lostpointercapture", (e) => {
+    if (e.pointerId !== activePointer) return;
+    start = null; moving = null; activePointer = null;
+    c.style.cursor = "crosshair";
+  });
+  c.tabIndex = 0;
+  c.setAttribute("aria-label", "Crop preview. Use arrow keys to move a crop shape.");
+  c.addEventListener("pointerdown", () => c.focus({preventScroll: true}));
+  c.addEventListener("keydown", (e) => {
+    const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+    if (!directions[e.key] || pendingShape || shape === "rectangle" || start) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const step = e.shiftKey ? .05 : .01;
+      moveCrop(read(), directions[e.key][0] * step, directions[e.key][1] * step);
+    } catch (err) { error.textContent = err.message; }
+  });
+  Object.values(inputs).forEach((input) => input.addEventListener("input", () => {
+    if (pendingShape) {
+      try {
+        read();
+        pendingShape = false;
+      } catch { /* Keep waiting until the entered crop is valid. */ }
+    }
+    redraw();
+  }));
   const reset = el("button", {type: "button", id: "crop-reset", onclick: () => {
     shape = "rectangle";
+    pendingShape = false;
     updateShapes();
     Object.values(inputs).forEach((input) => input.value = "0"); redraw();
   }}, "Reset crop");
+  const libraryChoice = editedPhotoChoice("crop-library-mode");
   openDialog("Crop image",
     el("div", {class: "crop-shape-label"}, "Crop shape"),
     shapePicker,
     el("div", {class: "design-preview-host"}, c),
     hint,
-    fields, reset, error,
-    dialogActions("Apply crop", () => {
+    fields, el("div", {class: "crop-save-row"}, reset, libraryChoice.element), error,
+    dialogActions("Apply crop", async () => {
+      await libraryChoice.ready;
+      if (!c.isConnected) return;
       checkTarget(o, reference);
-      applyCrop(o, read());
+      if (pendingShape) throw new Error(`Drag across the image to create the ${shape} crop.`);
+      const previous = JSON.stringify(o.crop || null);
+      const previouslyEdited = hasPhotoEdits(o);
+      const crop = read();
+      applyCrop(o, crop);
+      const changed = previous !== JSON.stringify(o.crop || null);
       commit(); closeDialog();
+      saveAppliedPhotoEdit(o, libraryChoice, "crop", changed, previouslyEdited);
     }, error)
   );
   redraw();

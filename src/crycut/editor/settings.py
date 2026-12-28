@@ -200,6 +200,15 @@ def _theme(value: Any) -> str:
 register_setting("theme", "default", _theme)
 
 
+def _edited_photos(value: Any) -> str:
+    if not isinstance(value, str) or value not in ("project", "new", "replace"):
+        raise ValueError("Choose how to save edited photos.")
+    return value
+
+
+register_setting("editedPhotos", "project", _edited_photos)
+
+
 @contextmanager
 def _locked(storage: Path) -> Generator[None, None, None]:
     """Serialize settings access between editor processes."""

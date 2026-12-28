@@ -152,8 +152,9 @@ async function openBackgroundEditor() {
     el("div", {class: "bg-zoom"}, zoomOut, zoomFit, zoomIn)
   );
   compare.parentElement.prepend(compare);
+  const libraryChoice = editedPhotoChoice("bg-library-mode");
   const root = el("div", {id: "background-editor"},
-    toolbar, secondary, stage, status,
+    toolbar, secondary, stage, status, libraryChoice.element,
     el("div", {class: "dialog-actions"}, cancel, apply)
   );
 
@@ -446,10 +447,20 @@ async function openBackgroundEditor() {
       setStatus("The entire image is transparent. Restore part of it or cancel.", true);
       return;
     }
-    if (same(initial, mask)) { closeDialog(); return; }
     applying = true;
     controls();
     try {
+      await libraryChoice.ready;
+      if (!active) return;
+      if (same(initial, mask)) {
+        const unchanged = doc.objects.find((item) => item.id === objectId);
+        if (doc !== originalDocument || !unchanged || unchanged.locked || unchanged.asset !== target.asset) {
+          throw new Error("The image changed. Close this window and try again.");
+        }
+        closeDialog();
+        saveAppliedPhotoEdit(unchanged, libraryChoice, "background", false, hasPhotoEdits(unchanged));
+        return;
+      }
       let id = null, loaded = null;
       if (!full) {
         const c = maskCanvas(width, height);
@@ -474,9 +485,11 @@ async function openBackgroundEditor() {
       } else {
         delete o.mask;
       }
+      const previouslyEdited = hasPhotoEdits(o);
       o.removeWhite = false;
       closeDialog();
       commit();
+      saveAppliedPhotoEdit(o, libraryChoice, "background", true, previouslyEdited);
     } catch (error) {
       if (active) {
         applying = false;

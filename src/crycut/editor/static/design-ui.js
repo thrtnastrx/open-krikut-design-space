@@ -70,6 +70,10 @@ function syncDesign() {
   $("design-properties").hidden = !o;
   $("warp").disabled = !editable || objects.length > 1;
   $("crop").hidden = !(objects.length === 1 && o.type === "image");
+  if ($("save-edited-photo")) {
+    $("save-edited-photo").hidden = !(objects.length === 1 && hasPhotoEdits(o));
+    $("save-edited-photo").disabled = !editable;
+  }
   $("crop").disabled = !editable;
   $("split-colors").hidden = !(objects.length === 1 && o.type === "image");
   $("split-colors").disabled = !editable;

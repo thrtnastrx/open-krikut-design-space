@@ -80,6 +80,30 @@ registerSettingsSection("general", "General", (context) => {
         : "Off: the editor asks whether to save your projects or keep drafts before closing with unsaved changes."));
 });
 
+registerSettingsSection("edited-photos", "My photos", (context) => {
+  const value = context.value.editedPhotos || "project";
+  const options = [
+    ["project", "Only apply edits to the project", "Keep My photos unchanged unless you choose to save an edited image."],
+    ["new", "Automatically save as a new image", "Add each cropped or background-removed image to My photos and keep the imported photo."],
+    ["replace", "Automatically replace the imported photo", "Replace the imported photo in My photos when you apply a crop or remove its background."]
+  ].map(([id, title, description]) => {
+    const input = el("input", {
+      type: "radio", name: "edited-photos", id: `setting-editedPhotos-${id}`,
+      value: id, checked: value === id
+    });
+    input.addEventListener("change", () => {
+      if (input.checked) context.change({action: "set", settings: {editedPhotos: id}});
+    });
+    return el("label", {class: "check edited-photo-setting"}, input,
+      el("span", {}, el("strong", {}, title), el("small", {class: "muted"}, description)));
+  });
+  return el("div", {role: "radiogroup", "aria-label": "Saving edited photos"},
+    el("h4", {}, "Cropped and background-removed images"),
+    ...options,
+    el("p", {class: "muted"},
+      "This setting is shared by the Mac app and web editor. Replacing changes only the copy in My photos. Original files on your computer and images already in other projects stay unchanged."));
+});
+
 registerSettingsSection("appearance", "Appearance", (context) => {
   const currentTheme = context.value.theme || "default";
   const options = el("div", {class: "theme-options", role: "radiogroup", "aria-label": "Color theme"});
@@ -247,6 +271,10 @@ async function settingsDialog(initialSection = null) {
           const input = $(`setting-${key}`);
           if (input) input.checked = !!value[key];
         }
+        for (const [id] of editedPhotoOptions) {
+          const input = $(`setting-editedPhotos-${id}`);
+          if (input) input.checked = (value.editedPhotos || "project") === id;
+        }
         for (const theme of editorThemes) {
           const input = $(`setting-theme-${theme.id}`);
           if (input) input.checked = (value.theme || "default") === theme.id;
@@ -296,7 +324,10 @@ async function refreshSharedTheme() {
         if (input) input.checked = item.id === theme;
       }
     }
-    if (editorSettings) editorSettings.theme = theme;
+    if (editorSettings) {
+      editorSettings.theme = theme;
+      editorSettings.editedPhotos = result.settings.editedPhotos || "project";
+    }
   } catch (error) {
     // Keep the current theme while the local editor is unavailable.
   } finally {

@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Save cropped and background-removed images to My photos as new images, or automatically replace the imported photo using Settings → My photos."
+      ],
+      "Changed": [
+        "Crop shapes appear only after dragging across the image, and created crop shapes can be moved by dragging inside them or using the arrow keys."
+      ]
+    }
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-27",
     "changes": {

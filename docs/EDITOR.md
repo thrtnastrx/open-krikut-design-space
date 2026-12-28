@@ -167,7 +167,7 @@ the printer before starting another job.
 - **Warp:** Apply arc, wave, flag, bulge, pinch, twist, or perspective effects.
 - **Monogram:** Create monograms with one to three letters in five styles.
 - **Curved text:** Curve text upward or downward and adjust letter spacing. The selection controls sit outside the curved text. The font menu displays each font name in that font.
-- **Crop:** Choose Rectangle to keep the original rectangular crop, or choose Star, Ellipse, Heart, Triangle, or Hexagon. Drag across the image or enter percentages to set the area. Shaped crops make the area outside the shape transparent, so the cut line follows the shape. The original image is retained, and **Reset crop** restores the full image.
+- **Crop:** Choose Rectangle to keep the original rectangular crop, or choose Star, Ellipse, Heart, Triangle, or Hexagon. Choose a shape, then drag across the image to create it, or enter percentages. Drag inside a created shape, or use the arrow keys, to move it. Drag outside the shape to create a new one. Shaped crops make the area outside the shape transparent, so the cut line follows the shape. The original image is retained, and **Reset crop** restores the full image.
 - **Photo & pattern fill:** Fill shapes and text with a photo or a repeating pattern.
 - **Split into colors:** Separate an image into up to nine recolorable, grouped layers.
 - **Cut interior holes:** Enable this option in the sheet settings to cut enclosed holes. It is off by default and has not been verified on StickerPix hardware. Holes smaller than 1 mm are ignored.
@@ -203,6 +203,10 @@ Open **Templates → Box corner sticker** and upload an image or choose one alre
 Images you upload are automatically saved in **My photos**, in the `photo-library` folder of the editor's data directory. This includes files imported with the import button, drag and drop, Photos, iPhone or iPad, and images uploaded within templates and design tools. Identical images are stored once. The Mac app and web editor share this library when they use the same data directory.
 
 Open **My photos** in the left panel to browse, search, rename, or remove images, or to upload more without adding them to the current sheet. Select an image to add it to the current project. **Choose from My photos** is also available in the box corner template, template artwork replacement, and photo fill.
+
+In **Crop image** or **Remove background**, use **Save edited image** to save the result as a new image in **My photos** or replace the imported photo there. For an image you edited earlier, select it and choose **Save edited image to My photos**. Edited images are saved as PNG files with transparent areas preserved.
+
+**Settings → My photos** sets the default: only apply edits to the project, automatically save as a new image, or automatically replace the imported photo. This also applies to **Remove white background**. Changing the choice within an editing dialog affects only that edit. Replacement affects only the app's library copy; the original file on disk and images embedded in projects remain unchanged. Undoing an edit on the sheet does not undo a change to My photos.
 
 Existing images are copied from saved projects, saved templates, and drafts. Web drafts are copied when that browser opens the editor. Removing an image from **My photos** does not change projects or drafts that already contain it, because each project embeds its own copy. Removed images stay removed unless you upload them again.
 

@@ -123,3 +123,78 @@ def test_photo_library_rejects_invalid_and_unauthorized_requests(editor):  # noq
     )
     identifier = photo_library.add(editor.storage, svg, "Shape")
     assert photo_library.get(editor.storage, identifier)["asset"]["kind"] == "svg"
+
+
+def test_save_edited_photos_as_new_and_replace_library_copy(editor, tmp_path):  # noqa: F811
+    original_file = tmp_path / "original.png"
+    original_file.write_bytes(base64.b64decode(image_data("red")))
+    disk_before = original_file.read_bytes()
+    status, uploaded = request(
+        editor,
+        "/api/import",
+        {"name": "Beach.png", "data": image_data("red"), "saveToLibrary": True},
+    )
+    assert status == 200
+    original_id = browse(editor)["items"][0]["id"]
+    saved = image_project("Saved", [("Beach", uploaded)])
+    assert request(editor, "/api/projects/save", {"project": saved})[0] == 200
+
+    def save(mode, item, source=original_id, edit="crop"):
+        return request(
+            editor,
+            "/api/photos/save-edited",
+            {"mode": mode, "sourceId": source, "asset": item, "name": "Beach", "edit": edit},
+        )
+
+    status, result = save("new", asset("green"))
+    assert status == 200, result
+    assert {i["name"] for i in browse(editor)["items"]} == {"Beach", "Beach (cropped)"}
+
+    status, replaced = save("replace", asset("blue"))
+    assert status == 200, replaced
+    assert {i["name"] for i in browse(editor)["items"]} == {"Beach", "Beach (cropped)"}
+    assert request(editor, "/api/photos/get", {"id": original_id})[0] == 400
+
+    # Subsequent edits of the original project image replace the latest library copy.
+    status, second = save("replace", asset("yellow"), edit="background")
+    assert status == 200, second
+    ids = {i["id"] for i in browse(editor)["items"]}
+    assert ids == {result["id"], second["id"]}
+
+    # Resetting can restore an earlier image without creating a replacement loop.
+    status, restored = save("replace", uploaded)
+    assert status == 200 and restored["id"] == original_id
+    status, again = save("replace", asset("blue"))
+    assert status == 200, again
+
+    saved["name"] = "Saved again"
+    assert request(editor, "/api/projects/save", {"project": saved})[0] == 200
+    assert request(editor, "/api/photos/migrate", {"asset": uploaded, "name": "Beach"})[0] == 200
+    assert {i["id"] for i in browse(editor)["items"]} == {result["id"], again["id"]}
+    status, opened = request(editor, "/api/projects/open", {"name": "Saved"})
+    assert status == 200
+    assert opened["project"]["assets"]["asset-0"]["src"] == uploaded["src"]
+    assert original_file.read_bytes() == disk_before
+
+    assert save("replace", {"src": "bad"})[0] == 400
+    assert save("invalid", asset("black"))[0] == 400
+    assert save("replace", asset("black"), source="../settings")[0] == 400
+    assert request(editor, "/api/photos/remove", {"id": again["id"]})[0] == 200
+    assert save("replace", asset("black"))[0] == 400
+    assert save("new", asset("black"))[0] == 200
+
+
+def test_edited_photo_setting_persists(editor):  # noqa: F811
+    from crycut.editor import settings
+
+    assert settings.load(editor.storage)["editedPhotos"] == "project"
+    for mode in ("new", "replace", "project"):
+        status, result = request(
+            editor, "/api/settings", {"action": "set", "settings": {"editedPhotos": mode}}
+        )
+        assert status == 200, result
+        assert settings.load(editor.storage)["editedPhotos"] == mode
+    status, _ = request(
+        editor, "/api/settings", {"action": "set", "settings": {"editedPhotos": "disk"}}
+    )
+    assert status == 400

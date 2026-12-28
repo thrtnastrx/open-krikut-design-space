@@ -801,6 +801,10 @@ class Handler(BaseHTTPRequestHandler):
             from . import photo_library
 
             self._json(200, photo_library.remove(editor.storage, body.get("id")))
+        elif path == "/api/photos/save-edited":
+            from . import photo_library
+
+            self._json(200, photo_library.save_edited(editor.storage, body))
         elif path == "/api/photos/rename":
             from . import photo_library
 

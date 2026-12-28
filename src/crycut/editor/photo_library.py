@@ -8,7 +8,7 @@ import re
 import tempfile
 import time
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -349,6 +349,104 @@ def get(storage: Path, identifier: Any) -> JsonObject:
         if "attribution" in entry:
             asset["attribution"] = entry["attribution"]
         return {"asset": asset, "name": entry["name"]}
+
+
+def _library_entry(directory: Path, identifier: str) -> JsonObject | None:
+    path = directory / f"{identifier}.json"
+    if not path.is_file():
+        return None
+    value = _read_json(path)
+    if not isinstance(value, dict):
+        raise ValueError("Could not read an existing library image. Its files were left unchanged.")
+    return value
+
+
+def save_edited(storage: Path, body: JsonObject) -> JsonObject:
+    """Save a rendered edit as a new library image or replace the imported library copy."""
+    from . import settings as editor_settings
+
+    mode = body.get("mode")
+    if mode == "auto":
+        mode = editor_settings.load(storage)["editedPhotos"]
+    if mode not in ("new", "replace"):
+        raise ValueError("Choose how to save the edited image.")
+    source = _id(body.get("sourceId"))
+    edited = body.get("asset")
+    if not isinstance(edited, dict):
+        raise ValueError("Invalid edited image")
+    mime, data = parse_data_url(edited.get("src"), 60 * 1024 * 1024)
+    if mime != "image/png":
+        raise ValueError("Edited images must be PNG files.")
+    image = open_raster(data)
+    edited_id = hashlib.sha256(data).hexdigest()
+    rendered: JsonObject = {
+        "src": edited["src"],
+        "width": image.width,
+        "height": image.height,
+        "kind": "png",
+        "opaque": image.getchannel("A").getextrema()[0] == 255,
+    }
+    if isinstance(body.get("attribution"), dict):
+        rendered["attribution"] = body["attribution"]
+
+    with _locked(storage) as directory:
+        _scan(storage, directory)
+        current = source
+        entry = _library_entry(directory, current)
+        seen = {current}
+        while entry is not None and entry.get("removed") and entry.get("replacedBy"):
+            current = _id(entry["replacedBy"])
+            if current in seen:
+                raise ValueError("Could not find the original image in My photos. Save the edit as a new image.")
+            seen.add(current)
+            entry = _library_entry(directory, current)
+
+        active = entry is not None and not entry.get("removed")
+        base_name = _name(entry.get("name") if active and entry else body.get("name"))
+        if active and entry and "attribution" in entry:
+            rendered["attribution"] = entry["attribution"]
+
+        if mode == "new":
+            suffix = " (background removed)" if body.get("edit") == "background" else " (cropped)"
+            if body.get("edit") == "edited":
+                suffix = " (edited)"
+            name = base_name if base_name.endswith(suffix) else base_name[: 120 - len(suffix)] + suffix
+            identifier = _store(directory, rendered, name, explicit=True)
+            return {"id": identifier, "mode": "new", "name": _read_json(directory / f"{identifier}.json")["name"]}
+
+        if entry is not None and not active:
+            raise ValueError(
+                "The original image was removed from My photos. Save the edited image as a new image."
+            )
+        if not active or entry is None:
+            identifier = _store(directory, rendered, base_name, explicit=True)
+            return {"id": identifier, "mode": "new", "name": _read_json(directory / f"{identifier}.json")["name"]}
+        if current == edited_id:
+            return {"id": current, "mode": "replace", "name": base_name}
+
+        existing = _library_entry(directory, edited_id)
+        if existing is not None and not existing.get("removed"):
+            # Identical images are stored once; keep the existing copy.
+            name = _name(existing.get("name"))
+        else:
+            _store(directory, rendered, base_name, explicit=True)
+            replacement = _read_json(directory / f"{edited_id}.json")
+            if "added" in entry:
+                replacement["added"] = entry["added"]
+            if "project" in entry:
+                replacement["project"] = entry["project"]
+            _write_json(directory / f"{edited_id}.json", replacement)
+            name = base_name
+
+        _write_json(
+            directory / f"{current}.json",
+            {"id": current, "removed": True, "replacedBy": edited_id},
+        )
+        # The tombstone prevents saved projects and drafts from restoring the previous copy.
+        for suffix_file in (".image", ".thumb"):
+            with suppress(OSError):
+                (directory / f"{current}{suffix_file}").unlink(missing_ok=True)
+        return {"id": edited_id, "mode": "replace", "name": name}
 
 
 def remove(storage: Path, identifier: Any) -> JsonObject:
