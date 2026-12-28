@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.20.1",
+    "date": "2026-12-27",
+    "changes": {
+      "Changed": [
+        "Monogram letters now expand and deform to fill the chosen shape."
+      ]
+    }
+  },
+  {
     "version": "0.20.0",
     "date": "2026-12-27",
     "changes": {

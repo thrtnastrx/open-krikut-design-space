@@ -218,45 +218,162 @@ function migrateCurvedText(project) {
   });
 }
 
+function monogramLetter(o, letter) {
+  const size = 300;
+  const probe = makeCanvas(1, 1).getContext("2d");
+  probe.font = font(o, size);
+  probe.textAlign = "left";
+  probe.textBaseline = "alphabetic";
+  const m = probe.measureText(letter);
+  const left = m.actualBoundingBoxLeft || 0;
+  const right = m.actualBoundingBoxRight || m.width;
+  const ascent = m.actualBoundingBoxAscent || size;
+  const descent = m.actualBoundingBoxDescent || 0;
+  const thickness = 4;
+  const padding = thickness + 4;
+  const c = makeCanvas(Math.ceil(left + right + padding * 2), Math.ceil(ascent + descent + padding * 2));
+  const g = c.getContext("2d");
+  g.font = probe.font;
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#000";
+  const x = left + padding, y = ascent + padding;
+  // Thicken the strokes slightly so the letters fill more of the monogram.
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6;
+    g.fillText(letter, x + Math.cos(angle) * thickness, y + Math.sin(angle) * thickness);
+  }
+  g.fillText(letter, x, y);
+  return trimCanvas(c);
+}
+
+function renderMonogram(o) {
+  const size = 800, center = size / 2;
+  const c = makeCanvas(size, size), g = c.getContext("2d");
+  const style = o.monogram.style;
+  const framed = ["circle", "diamond", "square"].includes(style);
+  const letters = graphemes(o.text.trim().toUpperCase()).filter((letter) => letter.trim());
+  const glyphs = letters.map((letter) => monogramLetter(o, letter));
+
+  const sourceSize = 800;
+  const source = makeCanvas(sourceSize, sourceSize), s = source.getContext("2d");
+  const gap = 14;
+  if (glyphs.length && style === "stacked") {
+    const height = (sourceSize - gap * (glyphs.length - 1)) / glyphs.length;
+    glyphs.forEach((glyph, i) => s.drawImage(glyph, 0, i * (height + gap), sourceSize, height));
+  } else if (glyphs.length) {
+    const classic = style === "classic" && glyphs.length === 3;
+    const weights = glyphs.map((glyph, i) => {
+      if (classic) return i === 1 ? 1.35 : 1;
+      let weight = Math.pow(clamp(glyph.width / glyph.height, .3, 1.8), .55);
+      if (glyphs.length > 1 && (style === "circle" || style === "diamond") &&
+          (i === 0 || i === glyphs.length - 1)) weight *= 1.15;
+      return weight;
+    });
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const available = sourceSize - gap * (glyphs.length - 1);
+    let x = 0;
+    glyphs.forEach((glyph, i) => {
+      const width = available * weights[i] / total;
+      const height = classic && i !== 1 ? sourceSize * .84 : sourceSize;
+      s.drawImage(glyph, x, (sourceSize - height) / 2, width, height);
+      x += width + gap;
+    });
+  }
+
+  let left = 12, right = 788, top = 12, bottom = 788;
+  let column = () => [top, bottom];
+  const innerPath = () => {
+    g.beginPath();
+    if (style === "circle") g.arc(center, center, 352, 0, Math.PI * 2);
+    else if (style === "diamond") {
+      g.moveTo(center, 48); g.lineTo(752, center); g.lineTo(center, 752); g.lineTo(48, center); g.closePath();
+    } else if (style === "square") g.roundRect(48, 48, 704, 704, 52);
+    else g.rect(12, 12, 776, 776);
+  };
+  if (style === "circle") {
+    left = top = 48; right = bottom = 752;
+    column = (x) => {
+      const dx = x - center;
+      const half = Math.sqrt(Math.max(0, 352 * 352 - dx * dx));
+      return [center - half, center + half];
+    };
+  } else if (style === "diamond") {
+    left = top = 48; right = bottom = 752;
+    column = (x) => {
+      const half = Math.max(0, 352 - Math.abs(x - center));
+      return [center - half, center + half];
+    };
+  } else if (style === "square") {
+    left = top = 48; right = bottom = 752;
+    column = (x) => {
+      const radius = 52;
+      const dx = x < left + radius ? left + radius - x : x > right - radius ? x - (right - radius) : 0;
+      const inset = dx > 0 ? radius - Math.sqrt(Math.max(0, radius * radius - dx * dx)) : 0;
+      return [top + inset, bottom - inset];
+    };
+  }
+
+  const src = s.getImageData(0, 0, sourceSize, sourceSize).data;
+  const layer = makeCanvas(size, size), l = layer.getContext("2d");
+  const output = l.createImageData(size, size);
+  const dst = output.data;
+  const paint = makeCanvas(1, 1).getContext("2d");
+  paint.fillStyle = o.fill;
+  paint.fillRect(0, 0, 1, 1);
+  const rgba = paint.getImageData(0, 0, 1, 1).data;
+
+  for (let x = left; x < right; x++) {
+    const px = x + .5;
+    const [upper, lower] = column(px);
+    if (lower <= upper) continue;
+    const sx = clamp((px - left) / (right - left), 0, 1) * sourceSize - .5;
+    const x0 = clamp(Math.floor(sx), 0, sourceSize - 1);
+    const x1 = Math.min(sourceSize - 1, x0 + 1);
+    const fx = clamp(sx - x0, 0, 1);
+    for (let y = Math.max(0, Math.floor(upper)); y < Math.min(size, Math.ceil(lower)); y++) {
+      const py = y + .5;
+      if (py < upper || py > lower) continue;
+      const sy = clamp((py - upper) / (lower - upper), 0, 1) * sourceSize - .5;
+      const y0 = clamp(Math.floor(sy), 0, sourceSize - 1);
+      const y1 = Math.min(sourceSize - 1, y0 + 1);
+      const fy = clamp(sy - y0, 0, 1);
+      const a = src[(y0 * sourceSize + x0) * 4 + 3] * (1 - fx) + src[(y0 * sourceSize + x1) * 4 + 3] * fx;
+      const b = src[(y1 * sourceSize + x0) * 4 + 3] * (1 - fx) + src[(y1 * sourceSize + x1) * 4 + 3] * fx;
+      const alpha = a * (1 - fy) + b * fy;
+      if (!alpha) continue;
+      const i = (y * size + x) * 4;
+      dst[i] = rgba[0]; dst[i + 1] = rgba[1]; dst[i + 2] = rgba[2];
+      dst[i + 3] = alpha * rgba[3] / 255;
+    }
+  }
+  l.putImageData(output, 0, 0);
+  g.save();
+  innerPath();
+  g.clip();
+  g.drawImage(layer, 0, 0);
+  g.restore();
+
+  if (framed) {
+    g.strokeStyle = o.monogram.accent;
+    g.lineWidth = 18;
+    g.lineJoin = "round";
+    g.beginPath();
+    if (style === "circle") g.arc(center, center, 370, 0, Math.PI * 2);
+    else if (style === "diamond") {
+      g.moveTo(center, 20); g.lineTo(780, center); g.lineTo(center, 780); g.lineTo(20, center); g.closePath();
+    } else g.roundRect(30, 30, 740, 740, 70);
+    g.stroke();
+  }
+  return trimCanvas(c);
+}
+
 function renderSpecialText(o) {
   const key = JSON.stringify([o.text, o.font, o.bold, o.italic, o.align, o.fill, o.curve, o.letterSpacing, o.monogram]);
   if (textCache.has(key)) return textCache.get(key);
   let result;
   if (o.monogram) {
-    const c = makeCanvas(800, 800), g = c.getContext("2d");
-    const style = o.monogram.style;
-    const letters = graphemes(o.text.trim().toUpperCase());
-    g.strokeStyle = o.monogram.accent;
-    g.lineWidth = 18;
-    g.lineJoin = "round";
-    g.beginPath();
-    if (style === "circle") g.arc(400, 400, 370, 0, Math.PI * 2);
-    else if (style === "diamond") {
-      g.moveTo(400, 20); g.lineTo(780, 400); g.lineTo(400, 780); g.lineTo(20, 400); g.closePath();
-    } else if (style === "square") g.roundRect(30, 30, 740, 740, 70);
-    if (["circle", "diamond", "square"].includes(style)) g.stroke();
-    g.fillStyle = o.fill;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    const drawLetter = (text, x, y, size, maxWidth) => {
-      g.font = font(o, size);
-      const width = g.measureText(text).width;
-      if (width > maxWidth) g.font = font(o, size * maxWidth / width);
-      g.fillText(text, x, y);
-    };
-    if (style === "stacked") {
-      const size = letters.length === 1 ? 420 : letters.length === 2 ? 340 : 250;
-      letters.forEach((letter, i) => drawLetter(letter, 400, 400 + (i - (letters.length - 1) / 2) * size * .95, size, 650));
-    } else if (style === "classic" && letters.length === 3) {
-      drawLetter(letters[0], 150, 420, 250, 220);
-      drawLetter(letters[1], 400, 400, 570, 340);
-      drawLetter(letters[2], 650, 420, 250, 220);
-    } else {
-      const maxWidth = style === "diamond" ? 430 : 590;
-      const size = letters.length === 1 ? 460 : letters.length === 2 ? 340 : 270;
-      drawLetter(letters.join(""), 400, 410, size, maxWidth);
-    }
-    result = trimCanvas(c);
+    result = renderMonogram(o);
   } else {
     const spacing = o.letterSpacing || 0;
     const lines = o.text.split("\n");

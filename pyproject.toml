@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crycut"
-version = "0.20.0"
+version = "0.20.1"
 description = "Open Krikut Design Space: print and cut StickerPix sheets directly from Linux and macOS"
 readme = "README.md"
 license = "Unlicense"

@@ -165,7 +165,7 @@ the printer before starting another job.
 - **Align & flip:** Align and distribute objects, or flip them horizontally or vertically.
 - **Merge into sticker:** Combine selected objects into one sticker with a shared border. Separated objects can be joined with connecting bridges. **Unmerge** restores the original objects.
 - **Warp:** Apply arc, wave, flag, bulge, pinch, twist, or perspective effects.
-- **Monogram:** Create monograms with one to three letters in five styles.
+- **Monogram:** Create monograms with one to three letters in five styles. The letters expand and follow the chosen shape, filling the space inside its frame. Changing the initials, font, or style updates the layout.
 - **Curved text:** Curve text upward or downward and adjust letter spacing. The selection controls sit outside the curved text. The font menu displays each font name in that font.
 - **Crop:** Choose Rectangle to keep the original rectangular crop, or choose Star, Ellipse, Heart, Triangle, or Hexagon. Choose a shape, then drag across the image to create it, or enter percentages. Drag inside a created shape, or use the arrow keys, to move it. Drag outside the shape to create a new one. Shaped crops make the area outside the shape transparent, so the cut line follows the shape. The original image is retained, and **Reset crop** restores the full image.
 - **Photo & pattern fill:** Fill shapes and text with a photo or a repeating pattern.
