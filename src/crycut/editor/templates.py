@@ -62,6 +62,9 @@ def template_action(storage: Path, action: str, body: dict[str, Any]) -> JsonObj
             "project": validate_project(json.loads(path.read_text(encoding="utf-8")))
         }
     if action == "delete":
+        from . import photo_library
+
+        photo_library.preserve_file(storage, path)
         path.unlink(missing_ok=True)
         return {"deleted": name}
     raise ValueError("Unknown template action")

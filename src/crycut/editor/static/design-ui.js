@@ -8,6 +8,7 @@ function designButton(id, label, action, title = "") {
 
 function initializeDesignUI() {
   const library = el("div", {class: "design-library"},
+    designButton("my-photos", "My photos", () => photoLibraryDialog(), "Browse and reuse photos uploaded to this app"),
     designButton("free-images", "Free images", () => freeImagesDialog()),
     designButton("templates", "Templates", templatesDialog),
     designButton("monogram", "Monogram", () => monogramDialog())

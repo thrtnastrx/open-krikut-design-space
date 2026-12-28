@@ -49,8 +49,9 @@ async function storeAsset(asset) {
 async function readArtworkFile(file) {
   if (file.size > 15 * 1024 * 1024) throw new Error(`${file.name} is larger than 15 MB.`);
   const url = await readFile(file);
-  const asset = await api("/api/import", {name: file.name, data: url.split(",")[1] || ""});
+  const asset = await api("/api/import", {name: file.name, data: url.split(",")[1] || "", saveToLibrary: true});
   if (asset.pdf) throw new Error("Choose a PNG, JPEG, or SVG image.");
+  showPhotoLibraryWarning(asset);
   return asset;
 }
 function previewCanvas(o, maxWidth = 480, maxHeight = 280) {
@@ -476,8 +477,14 @@ function fillDialog() {
     {min: .1, max: 10, step: .1, id: "fill-zoom"});
   const x = designInput("range", initial.type === "photo" ? initial.x || 0 : 0, {min: -100, max: 100, id: "fill-x"});
   const y = designInput("range", initial.type === "photo" ? initial.y || 0 : 0, {min: -100, max: 100, id: "fill-y"});
+  const chooseLibraryPhoto = photoLibraryPickerButton(async (asset, name) => {
+    const id = await storeAsset(asset);
+    photo.append(el("option", {value: id}, name));
+    photo.value = id;
+    update();
+  }, {id: "fill-my-photos"});
   const photoFields = el("div", {},
-    designField("Image", photo), designField("Upload image", upload),
+    designField("Image", photo), designField("Upload image", upload), chooseLibraryPhoto,
     designField("Zoom", zoomInput),
     el("div", {class: "fields"}, designField("Horizontal position", x), designField("Vertical position", y)));
   const patternFields = el("div", {class: "fields"},

@@ -345,6 +345,14 @@ async function closeProjectTab(id) {
   }
   if (!canSwitchProjectTabs() || activeProjectTab !== tab) return;
   captureProjectTab();
+  try {
+    const warnings = await syncPhotoLibrary();
+    if (warnings.length) throw new Error(warnings[0]);
+  } catch (error) {
+    toast(error.message || String(error), true);
+  }
+  if (!canSwitchProjectTabs() || activeProjectTab !== tab) return;
+  captureProjectTab();
   const previousTabs = [...projectTabs];
   const index = projectTabs.indexOf(tab);
   projectTabs.splice(index, 1);

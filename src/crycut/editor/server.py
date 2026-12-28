@@ -65,6 +65,7 @@ STATIC_FILES = {
     "/templates.js": ("templates.js", "text/javascript; charset=utf-8"),
     "/box-corner.js": ("box-corner.js", "text/javascript; charset=utf-8"),
     "/free-images.js": ("free-images.js", "text/javascript; charset=utf-8"),
+    "/photo-library.js": ("photo-library.js", "text/javascript; charset=utf-8"),
     "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),
     "/fonts.js": ("fonts.js", "text/javascript; charset=utf-8"),
     "/design-ui.js": ("design-ui.js", "text/javascript; charset=utf-8"),
@@ -762,9 +763,50 @@ class Handler(BaseHTTPRequestHandler):
 
             self._json(200, separate_colors(body))
         elif path == "/api/import":
+            asset = import_artwork(body.get("name"), body.get("data"), body.get("page"))
+            if body.get("saveToLibrary") is True and "src" in asset:
+                from . import photo_library
+
+                name = body.get("libraryName")
+                if not isinstance(name, str) or not name.strip():
+                    name = Path(str(body.get("name"))).stem or "Image"
+                try:
+                    photo_library.add(editor.storage, asset, name)
+                except (ValueError, OSError, RuntimeError) as error:
+                    asset = {
+                        **asset,
+                        "libraryWarning": f"Could not save this image to My photos: {error}",
+                    }
+            self._json(200, asset)
+        elif path == "/api/photos/browse":
+            from . import photo_library
+
+            self._json(200, photo_library.browse(editor.storage, body))
+        elif path == "/api/photos/known":
+            from . import photo_library
+
+            self._json(200, photo_library.known(editor.storage))
+        elif path == "/api/photos/migrate":
+            from . import photo_library
+
+            identifier = photo_library.add(
+                editor.storage, body.get("asset"), body.get("name"), explicit=False
+            )
+            self._json(200, {"id": identifier})
+        elif path == "/api/photos/get":
+            from . import photo_library
+
+            self._json(200, photo_library.get(editor.storage, body.get("id")))
+        elif path == "/api/photos/remove":
+            from . import photo_library
+
+            self._json(200, photo_library.remove(editor.storage, body.get("id")))
+        elif path == "/api/photos/rename":
+            from . import photo_library
+
             self._json(
                 200,
-                import_artwork(body.get("name"), body.get("data"), body.get("page")),
+                photo_library.rename(editor.storage, body.get("id"), body.get("name")),
             )
         elif path == "/api/effects":
             self._json(200, macos_tools.effects(body))
@@ -793,7 +835,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/projects/delete":
             name = project_name(body.get("name"))
             with editor.storage_lock:
-                editor.project_path(name).unlink(missing_ok=True)
+                from . import photo_library
+
+                file = editor.project_path(name)
+                photo_library.preserve_file(editor.storage, file)
+                file.unlink(missing_ok=True)
             self._json(200, {"deleted": name})
         elif path == "/api/preview":
             rendered = editor.render(body)

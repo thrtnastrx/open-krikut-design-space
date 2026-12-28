@@ -485,7 +485,19 @@ function editTemplate(name, original, info = null) {
           update();
         } catch (e) { error.textContent = e.message; }
       });
-      (artworkFields || fields).append(designField(`Replace ${o.name}`, upload));
+      const chooseLibraryPhoto = photoLibraryPickerButton(async (asset) => {
+        const id = await storeAsset(asset);
+        if (o.type === "image") {
+          o.asset = id;
+          delete o.mask; delete o.effect; delete o.crop; delete o.merged;
+          o.removeWhite = false;
+        } else {
+          o.fillStyle = {type: "photo", asset: id, scale: 1, x: 0, y: 0};
+        }
+        error.textContent = "";
+        update();
+      });
+      (artworkFields || fields).append(designField(`Replace ${o.name}`, upload), chooseLibraryPhoto);
     }
   }
   if (artworkFields && artworkFields.children.length > 1) fields.append(artworkFields);

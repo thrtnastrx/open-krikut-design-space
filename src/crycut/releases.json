@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-12-27",
+    "changes": {
+      "Added": [
+        "Added My photos, a persistent local library that automatically keeps uploaded images and lets you browse, search, rename, reuse, and remove them across projects."
+      ]
+    }
+  },
+  {
     "version": "0.17.1",
     "date": "2026-12-27",
     "changes": {

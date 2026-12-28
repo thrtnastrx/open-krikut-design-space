@@ -1014,14 +1014,15 @@ async function importFilesIntoProject(files) {
       if (file.size > 15 * 1024 * 1024) throw new Error(`${file.name} is larger than 15 MB.`);
       const url = await readFile(file);
       const data = url.split(",")[1] || "";
-      const asset = await api("/api/import", {name: file.name, data});
+      const asset = await api("/api/import", {name: file.name, data, saveToLibrary: true});
       const name = file.name.replace(/\.[^.]+$/, "").slice(0, 120) || "Image";
       if (asset.pdf) {
         const pages = await choosePDFPages(file.name, asset.pages);
         for (const page of pages) {
           if (!canAdd()) break;
-          const rendered = await api("/api/import", {name: file.name, data, page});
-          await addImportedAsset(rendered, asset.pages > 1 ? `${name.slice(0, 105)} ${page + 1}` : name);
+          const pageName = asset.pages > 1 ? `${name.slice(0, 105)} ${page + 1}` : name;
+          const rendered = await api("/api/import", {name: file.name, data, page, saveToLibrary: true, libraryName: pageName});
+          await addImportedAsset(rendered, pageName);
         }
         return;
       }

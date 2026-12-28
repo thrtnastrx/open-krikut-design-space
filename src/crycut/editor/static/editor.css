@@ -754,3 +754,24 @@ html[data-theme="midnight"] {
 .theme-name { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .theme-name input { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--theme-087f78, #087f78); }
 @media (max-width: 600px) { .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Uploaded photo library ---------- */
+.design-library #my-photos { grid-column: 1 / -1; font-weight: 600; }
+.my-photos > .library-toolbar input[type=search] { flex: 1; min-width: 160px; }
+.my-photos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.my-photo { display: flex; flex-direction: column; min-width: 0; gap: 5px; padding: 5px; border: 1px solid var(--theme-cdd5d9, #cdd5d9); border-radius: 8px; background: var(--theme-fafbfb, #fafbfb); }
+.my-photo .my-photo-use { border: 0; background: transparent; padding: 5px; flex: 1; }
+.my-photo .my-photo-use img { height: 130px; }
+.my-photo-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-photo-actions { display: flex; gap: 5px; }
+.my-photo-actions button { flex: 1; padding: 4px 6px; font-size: 12px; }
+.my-photos-panel { padding: 12px; margin: 10px 0; border: 1px solid var(--theme-cdd5d9, #cdd5d9); border-radius: 8px; }
+.my-photos-panel p { margin: 0 0 10px; }
+.my-photos-panel-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.my-photos-choose { margin-bottom: 9px; }
+.box-corner-library { display: flex; align-items: center; }
+dialog.my-photos-picker::backdrop { background: #0008; }
+@media (max-width: 600px) {
+  .my-photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .my-photo .my-photo-use img { height: 100px; }
+}

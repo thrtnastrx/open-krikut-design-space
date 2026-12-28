@@ -403,6 +403,30 @@ function boxCornerDialog() {
     }
   });
 
+  const chooseLibraryPhoto = photoLibraryPickerButton(async (asset, name) => {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("The browser could not display this image."));
+      image.src = asset.src;
+    });
+    ++uploadSequence;
+    busy = false;
+    insert.disabled = false;
+    uploaded = {source: image, attribution: asset.attribution || null};
+    ({source, attribution} = uploaded);
+    let option = [...choose.options].find((o) => o.value === "upload");
+    if (!option) {
+      option = el("option", {value: "upload"});
+      choose.append(option);
+    }
+    option.textContent = name;
+    choose.value = "upload";
+    zoomInput.value = "100"; offsetX.value = "0"; offsetY.value = "0";
+    error.textContent = "";
+    render();
+  }, {id: "box-corner-my-photos"});
+
   const insert = el("button", {type: "button", class: "primary", id: "box-corner-insert"}, "Add to sheet");
   insert.addEventListener("click", async () => {
     if (busy) return;
@@ -451,6 +475,7 @@ function boxCornerDialog() {
   const root = el("div", {class: "box-corner"},
     el("div", {class: "box-corner-controls"},
       designField("Choose an image", upload),
+      el("div", {class: "box-corner-library"}, chooseLibraryPhoto),
       designField("Image", choose),
       designField("Shape", shape),
       designField("Flat layout", layout),

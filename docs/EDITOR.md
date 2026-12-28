@@ -198,6 +198,14 @@ Choose **Licenses** in the Templates dialog to read the source and license notic
 
 Open **Templates → Box corner sticker** and upload an image or choose one already on the sheet. The editor divides the image into three triangles or squares that meet at the center. Set the length along each box edge and adjust the image's position and zoom. The folded preview shows how the pieces line up when attached to the top, left, and right faces of a box corner. Choose **Connected net for folding** to join two of the edges before folding. To cut exactly along the artwork, set the sheet's cut border to 0.
 
+## My photos
+
+Images you upload are automatically saved in **My photos**, in the `photo-library` folder of the editor's data directory. This includes files imported with the import button, drag and drop, Photos, iPhone or iPad, and images uploaded within templates and design tools. Identical images are stored once. The Mac app and web editor share this library when they use the same data directory.
+
+Open **My photos** in the left panel to browse, search, rename, or remove images, or to upload more without adding them to the current sheet. Select an image to add it to the current project. **Choose from My photos** is also available in the box corner template, template artwork replacement, and photo fill.
+
+Existing images are copied from saved projects, saved templates, and drafts. Web drafts are copied when that browser opens the editor. Removing an image from **My photos** does not change projects or drafts that already contain it, because each project embeds its own copy. Removed images stay removed unless you upload them again.
+
 ## Free images
 
 **Free images** includes offline collections from Microsoft Fluent Emoji, Google Noto Emoji, Tabler Icons, and Openclipart. Search all included images or choose a collection, and use **Previous** and **Next** to browse 24 images at a time. Their licenses are available through **Licenses** in that dialog. Wikimedia Commons and The Metropolitan Museum of Art provide optional online searches for public-domain and CC0 images. Online searches run only when requested.

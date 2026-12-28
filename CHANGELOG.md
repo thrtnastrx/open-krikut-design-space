@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.18.0] - 2026-12-27
+
+### Added
+
+- Added My photos, a persistent local library that automatically keeps uploaded images and lets you browse, search, rename, reuse, and remove them across projects.
+
 ## [0.17.1] - 2026-12-27
 
 ### Changed

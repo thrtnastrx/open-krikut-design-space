@@ -46,6 +46,7 @@ async function loadFonts() {
 }
 
 async function addImportedAsset(asset, name) {
+  showPhotoLibraryWarning(asset);
   if (!canAdd()) return;
   const id = uid();
   await loadImage(id, asset);
