@@ -134,6 +134,7 @@ separate from the RFCOMM endpoint; see [the protocol reference](PROTOCOL.md).
 | No Bluetooth adapter | Check the adapter in desktop settings, `bluetoothctl show`, and `rfkill list bluetooth`. |
 | `sdptool` missing | Install your distribution's package providing the BlueZ SDP tools. |
 | Service lookup times out | Move closer, check pairing, and retry after clearing a stale connection. |
+| Find printer reports no Serial Port channel | The printer was found, but its Serial Port record was not ready yet. Turn the printer on, wait a few seconds, and choose it again. |
 | Printer is not idle | Let its current job finish before sending another sheet. |
 | A print command disconnects | Check the printer and any assigned job ID before submitting again. |
 

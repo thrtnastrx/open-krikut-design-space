@@ -152,42 +152,48 @@ static BOOL isSerial(IOBluetoothSDPDataElement *element, IOBluetoothSDPUUID *ser
     return NO;
 }
 
+static void addSerialChannel(NSMutableSet<NSNumber *> *channels,
+                             IOBluetoothSDPServiceRecord *service,
+                             IOBluetoothSDPUUID *serial) {
+    if (!service || !isSerial([service getAttributeDataElement:1], serial)) return;
+    BluetoothRFCOMMChannelID channel = 0;
+    if ([service getRFCOMMChannelID:&channel] == kIOReturnSuccess &&
+        channel >= 1 && channel <= 30)
+        [channels addObject:@(channel)];
+}
+
+static NSSet<NSNumber *> *serialChannels(IOBluetoothDevice *device) {
+    IOBluetoothSDPUUID *serial = [IOBluetoothSDPUUID uuid16:0x1101];
+    NSMutableSet<NSNumber *> *channels = [NSMutableSet set];
+    for (IOBluetoothSDPServiceRecord *service in device.services)
+        addSerialChannel(channels, service, serial);
+    if (channels.count == 0)
+        addSerialChannel(channels, [device getServiceRecordForUUID:serial], serial);
+    return channels;
+}
+
 static int resolve(IOBluetoothDevice *device, double timeout) {
     CrycutDelegate *delegate = [CrycutDelegate new];
-    NSDate *previous = [device getLastServicesUpdate];
     IOReturn status = [device performSDPQuery:delegate];
     if (status != kIOReturnSuccess) return fail(ioError(@"service lookup", status), 1);
 
+    // macOS can update the service timestamp before Serial Port records arrive,
+    // and the query callback may never fire. Wait until the channel is present
+    // or the lookup times out.
     double deadline = now() + timeout;
-    BOOL updated = NO;
-    while (!delegate.sdpDone && now() < deadline) {
+    while (!delegate.sdpDone && serialChannels(device).count == 0 && now() < deadline)
         pump(0.02);
-        NSDate *current = [device getLastServicesUpdate];
-        // Some macOS queries update service records without delivering a callback.
-        if (current && (!previous || ![current isEqualToDate:previous])) {
-            updated = YES;
-            break;
-        }
-    }
-    if (!delegate.sdpDone && !updated)
-        return fail(@"Bluetooth service lookup timed out.", 3);
     if (delegate.sdpDone && delegate.sdpStatus != kIOReturnSuccess)
         return fail(ioError(@"service lookup", delegate.sdpStatus), 1);
 
-    IOBluetoothSDPUUID *serial = [IOBluetoothSDPUUID uuid16:0x1101];
-    NSMutableSet<NSNumber *> *channels = [NSMutableSet set];
-    for (IOBluetoothSDPServiceRecord *service in device.services) {
-        if (isSerial([service getAttributeDataElement:1], serial)) {
-            BluetoothRFCOMMChannelID channel = 0;
-            if ([service getRFCOMMChannelID:&channel] == kIOReturnSuccess &&
-                channel >= 1 && channel <= 30)
-                [channels addObject:@(channel)];
-        }
-    }
-    if (channels.count != 1)
+    NSSet<NSNumber *> *channels = serialChannels(device);
+    if (channels.count != 1) {
+        if (channels.count == 0 && !delegate.sdpDone && now() >= deadline)
+            return fail(@"Bluetooth service lookup timed out.", 3);
         return fail([NSString stringWithFormat:
             @"Expected one advertised Serial Port channel, found %lu; use --channel explicitly",
             (unsigned long)channels.count], 2);
+    }
     return printJSON(@{@"channel": channels.anyObject});
 }
 

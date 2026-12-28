@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.4",
+    "date": "2026-12-28",
+    "changes": {
+      "Fixed": [
+        "Wait for the StickerPix Serial Port channel during Find printer."
+      ]
+    }
+  },
+  {
     "version": "0.22.3",
     "date": "2026-12-28",
     "changes": {

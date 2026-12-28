@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.22.4] - 2026-12-28
+
+### Fixed
+
+- Wait for the StickerPix Serial Port channel during Find printer.
+
 ## [0.22.3] - 2026-12-28
 
 ### Changed
