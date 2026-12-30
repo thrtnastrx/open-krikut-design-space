@@ -296,41 +296,103 @@ function extent(o) {
   };
 }
 
-/* Bounds used for layout exclude transparent margins of masked images. */
-function layoutExtent(o) {
-  if (o.type !== "image" || !o.mask || o.crop || o.warp || o.flipX || o.flipY) return {...extent(o), dx: 0, dy: 0};
-  const mask = maskPool.get(o.mask);
-  const source = imageSource(o);
-  if (!mask || !source) return {...extent(o), dx: 0, dy: 0};
-  const key = layoutKey(o);
-  if (!mask.bounds.has(key)) {
-    const {width, height} = source;
-    const data = source.getContext("2d").getImageData(0, 0, width, height).data;
-    let left = width, top = height, right = -1, bottom = -1;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (data[(y * width + x) * 4 + 3] > 0) {
-          if (x < left) left = x;
-          if (x > right) right = x;
-          if (y < top) top = y;
-          if (y > bottom) bottom = y;
-        }
+const visibleBoundsCache = new Map();
+
+/* Visible artwork bounds inside the object box, as fractions of width and height. */
+function visibleBounds(o) {
+  if (o.type !== "image") return null;
+  const key = [
+    o.id, o.asset, o.mask || "", o.removeWhite ? 1 : 0,
+    o.effect ? o.effect.asset : "", JSON.stringify(o.crop || null),
+    JSON.stringify(o.warp || null), o.flipX ? 1 : 0, o.flipY ? 1 : 0, revision
+  ].join(":");
+  if (visibleBoundsCache.has(key)) return visibleBoundsCache.get(key);
+  if (!images.get(o.asset)) return null;
+  let source = null;
+  if (o.warp) {
+    const asset = assetPool.get(o.asset);
+    const longest = Math.max(asset?.width || o.w, asset?.height || o.h, 1);
+    source = renderAdvanced(o, 800 / longest);
+  } else {
+    source = imageSource(o);
+  }
+  if (!source) return null;
+  const width = source.naturalWidth || source.width;
+  const height = source.naturalHeight || source.height;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d", {willReadFrequently: true});
+  g.drawImage(source, 0, 0, width, height);
+  const crop = o.crop || {left: 0, top: 0, right: 0, bottom: 0};
+  const x0 = Math.max(0, Math.floor(width * crop.left));
+  const y0 = Math.max(0, Math.floor(height * crop.top));
+  const x1 = Math.min(width, Math.ceil(width * (1 - crop.right)));
+  const y1 = Math.min(height, Math.ceil(height * (1 - crop.bottom)));
+  const data = g.getImageData(0, 0, width, height).data;
+  let left = x1, top = y1, right = -1, bottom = -1;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      if (data[(y * width + x) * 4 + 3] > 0) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
       }
     }
-    mask.bounds.set(key, right < 0 ? null : {
-      left: left / width, top: top / height,
-      right: (right + 1) / width, bottom: (bottom + 1) / height
-    });
   }
-  const b = mask.bounds.get(key);
-  if (!b) return {...extent(o), dx: 0, dy: 0};
-  const e = extent({...o, w: o.w * (b.right - b.left), h: o.h * (b.bottom - b.top)});
+  const cropW = Math.max(1, x1 - x0), cropH = Math.max(1, y1 - y0);
+  let bounds = right < 0 || (left <= x0 && top <= y0 && right >= x1 - 1 && bottom >= y1 - 1)
+    ? null
+    : {
+        left: (left - x0) / cropW, top: (top - y0) / cropH,
+        right: (right + 1 - x0) / cropW, bottom: (bottom + 1 - y0) / cropH
+      };
+  if (bounds && (o.flipX || o.flipY)) {
+    bounds = {
+      left: o.flipX ? 1 - bounds.right : bounds.left,
+      right: o.flipX ? 1 - bounds.left : bounds.right,
+      top: o.flipY ? 1 - bounds.bottom : bounds.top,
+      bottom: o.flipY ? 1 - bounds.top : bounds.bottom
+    };
+  }
+  visibleBoundsCache.set(key, bounds);
+  if (visibleBoundsCache.size > 200) visibleBoundsCache.delete(visibleBoundsCache.keys().next().value);
+  return bounds;
+}
+
+/* Size of the visible image after background removal or other transparency. */
+function visibleSize(o) {
+  const b = visibleBounds(o);
+  if (!b) return {w: o.w, h: o.h, dx: 0, dy: 0};
   const offset = rotatePoint(
     o.w * ((b.left + b.right) / 2 - .5),
     o.h * ((b.top + b.bottom) / 2 - .5),
     o.rotation
   );
-  return {...e, dx: offset.x, dy: offset.y};
+  return {
+    w: o.w * (b.right - b.left),
+    h: o.h * (b.bottom - b.top),
+    dx: offset.x,
+    dy: offset.y
+  };
+}
+
+function scaleToVisibleSize(o, width, height) {
+  const before = visibleSize(o);
+  if (width != null) o.w = clamp(round(o.w * width / before.w, 3), .5, 500);
+  if (height != null) o.h = clamp(round(o.h * height / before.h, 3), .5, 500);
+  const after = visibleSize(o);
+  o.x = clamp(round(o.x + before.dx - after.dx, 3), -500, 500);
+  o.y = clamp(round(o.y + before.dy - after.dy, 3), -500, 500);
+}
+
+/* Bounds used for layout exclude transparent margins of masked images. */
+function layoutExtent(o) {
+  const size = visibleSize(o);
+  if (!size.dx && !size.dy && size.w === o.w && size.h === o.h) return {...extent(o), dx: 0, dy: 0};
+  const e = extent({...o, w: size.w, h: size.h});
+  return {...e, dx: size.dx, dy: size.dy};
 }
 
 function hasCurvedSelection(o) {
@@ -341,7 +403,12 @@ function handles(o) {
   const scale = canvas.getBoundingClientRect().width / W || 4;
   let pad = 0;
   const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  const corner = (sx, sy, padding) => world(o, sx * (o.w / 2 + padding), sy * (o.h / 2 + padding));
+  const bounds = visibleBounds(o) || {left: 0, top: 0, right: 1, bottom: 1};
+  const corner = (sx, sy, padding) => {
+    const x = -o.w / 2 + (sx < 0 ? bounds.left : bounds.right) * o.w + sx * padding;
+    const y = -o.h / 2 + (sy < 0 ? bounds.top : bounds.bottom) * o.h + sy * padding;
+    return world(o, x, y);
+  };
   if (hasCurvedSelection(o)) {
     // Keep selection controls outside the first and last letters and their cut border.
     pad = 9 / scale + Math.max(0, doc.border || 0);
@@ -364,7 +431,10 @@ function handles(o) {
   return {
     pad,
     corners: signs.map(([sx, sy]) => ({sx, sy, ...corner(sx, sy, pad)})),
-    rotate: world(o, 0, -o.h / 2 - pad - 25 / scale)
+    rotate: (() => {
+      const bounds = visibleBounds(o) || {top: 0};
+      return world(o, 0, -o.h / 2 + bounds.top * o.h - pad - 25 / scale);
+    })()
   };
 }
 
@@ -418,7 +488,8 @@ function draw() {
     ctx.closePath();
     ctx.stroke();
     if (!o.locked) {
-      const top = world(o, 0, -o.h / 2 - h.pad);
+      const bounds = visibleBounds(o) || {top: 0};
+      const top = world(o, 0, -o.h / 2 + bounds.top * o.h - h.pad);
       ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
       for (const p of h.corners) {
         ctx.fillRect(p.x - 4.5 * px, p.y - 4.5 * px, 9 * px, 9 * px);
@@ -555,7 +626,8 @@ function sync() {
     for (const key of ["name", "text", "font", "align", "x", "y", "w", "h", "rotation", "fill", "stroke", "strokeWidth", "radius"]) {
       const input = $("p-" + key);
       if (input && o[key] !== undefined) {
-        input.value = typeof o[key] === "number" ? String(round(o[key])) : o[key];
+        const shown = (key === "w" || key === "h") ? visibleSize(o)[key] : o[key];
+        input.value = typeof shown === "number" ? String(round(shown)) : shown;
       }
     }
     $("p-opacity").value = String(round(o.opacity * 100, 0));
@@ -844,26 +916,38 @@ canvas.addEventListener("pointermove", (e) => {
     o.rotation = normalizeAngle(angle);
   } else if (gesture.mode === "resize") {
     const {sx, sy} = gesture.corner;
-    const anchor = world(a, -sx * a.w / 2, -sy * a.h / 2);
+    const startBounds = visibleBounds(a) || {left: 0, top: 0, right: 1, bottom: 1};
+    const anchor = world(
+      a,
+      -a.w / 2 + (sx < 0 ? startBounds.right : startBounds.left) * a.w,
+      -a.h / 2 + (sy < 0 ? startBounds.bottom : startBounds.top) * a.h
+    );
     let end = p;
     if (hasCurvedSelection(a)) {
       const corner = world(a, sx * a.w / 2, sy * a.h / 2);
       end = {x: corner.x + p.x - gesture.start.x, y: corner.y + p.y - gesture.start.y};
     }
     const q = rotatePoint(end.x - anchor.x, end.y - anchor.y, -a.rotation);
+    const startVisible = visibleSize(a);
     let w = Math.max(.5, sx * q.x), h = Math.max(.5, sy * q.y);
     if ($("keep-ratio").checked !== e.shiftKey) {
-      const scale = Math.max(.001, (w * a.w + h * a.h) / (a.w * a.w + a.h * a.h));
-      const minimum = Math.max(.5 / a.w, .5 / a.h);
-      const maximum = Math.min(500 / a.w, 500 / a.h);
+      const scale = Math.max(.001, (w * startVisible.w + h * startVisible.h) / (startVisible.w * startVisible.w + startVisible.h * startVisible.h));
+      const minimum = Math.max(.5 / startVisible.w, .5 / startVisible.h);
+      const maximum = Math.min(500 / startVisible.w, 500 / startVisible.h);
       const s = clamp(scale, minimum, maximum);
-      w = a.w * s; h = a.h * s;
+      w = startVisible.w * s; h = startVisible.h * s;
     }
     w = clamp(w, .5, 500); h = clamp(h, .5, 500);
-    const offset = rotatePoint(sx * w / 2, sy * h / 2, a.rotation);
-    o.w = round(w, 3); o.h = round(h, 3);
-    o.x = clamp(round(anchor.x + offset.x, 3), -500, 500);
-    o.y = clamp(round(anchor.y + offset.y, 3), -500, 500);
+    o.w = round(a.w * w / startVisible.w, 3);
+    o.h = round(a.h * h / startVisible.h, 3);
+    const endBounds = visibleBounds(o) || {left: 0, top: 0, right: 1, bottom: 1};
+    const anchorLocal = {
+      x: -o.w / 2 + (sx < 0 ? endBounds.right : endBounds.left) * o.w,
+      y: -o.h / 2 + (sy < 0 ? endBounds.bottom : endBounds.top) * o.h
+    };
+    const placed = rotatePoint(anchorLocal.x, anchorLocal.y, a.rotation);
+    o.x = clamp(round(anchor.x - placed.x, 3), -500, 500);
+    o.y = clamp(round(anchor.y - placed.y, 3), -500, 500);
   }
   draw();
 });
@@ -917,15 +1001,18 @@ function bindProperty(key, transform = (v) => v) {
       value = value.trim();
       if (!value) { sync(); return; }
     }
-    if ((key === "w" || key === "h") && $("keep-ratio").checked) {
-      const ratio = value / o[key];
+    if (key === "w" || key === "h") {
+      const visible = visibleSize(o);
+      const ratio = value / visible[key];
       const other = key === "w" ? "h" : "w";
-      const next = o[other] * ratio;
-      if (next < .5 || next > 500) {
+      const next = $("keep-ratio").checked ? visible[other] * ratio : visible[other];
+      if (next < .5 || next > 500 || o.w * ratio < .5 || o.h * ratio < .5) {
         toast("The resulting size must be between 0.5 and 500 mm.", true);
         sync(); return;
       }
-      o[other] = round(next, 3);
+      scaleToVisibleSize(o, key === "w" ? value : next, key === "h" ? value : next);
+      commit();
+      return;
     }
     const textChanged = o.type === "text" && ["text", "font", "align", "bold", "italic"].includes(key);
     const before = textChanged ? textLayout(o) : null;

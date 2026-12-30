@@ -18,7 +18,8 @@ another port, `--data-dir` to choose where projects are stored, or
   selected pages of a PDF.
 - Add text, rectangles, ellipses, triangles, stars, hearts, and hexagons.
 - Drag objects to move them. Use the corner handles to resize and the round
-  handle to rotate, or enter exact values in the Object panel.
+  handle to rotate, or enter exact values in the Object panel. After background
+  removal, width and height are the visible image, not the removed margin.
 - Use Layers to reorder, hide, or lock objects. Drag a layer name above or below
   another layer; the line shows where it will be placed. The top of the list is
   the front of the sheet. Dragging a grouped layer moves its whole group.
@@ -51,7 +52,8 @@ the manual tools.
   throughout the image.
 
 Choose **Apply** to update the image and its cut outline, or **Cancel** to
-discard the changes. The original image remains in the saved project, and
+discard the changes. The Object panel size and the cut outline then follow the
+visible image. The original image remains in the saved project, and
 undo, redo, and **Reset to original** can restore it. Set **Cut border (mm)** to
 0 to cut along the visible subject, or use a larger border for a sticker edge.
 Interior holes are still not cut.

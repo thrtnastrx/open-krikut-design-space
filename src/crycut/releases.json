@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.6",
+    "date": "2026-12-29",
+    "changes": {
+      "Fixed": [
+        "Make image size and cuts follow the visible artwork after background removal."
+      ]
+    }
+  },
+  {
     "version": "0.22.5",
     "date": "2026-12-28",
     "changes": {
