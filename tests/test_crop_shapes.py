@@ -7,7 +7,9 @@ from test_photo_library import asset, image_project
 from crycut.editor import artwork
 
 
-@pytest.mark.parametrize("shape", [None, "star", "ellipse", "heart", "triangle", "hexagon"])
+@pytest.mark.parametrize(
+    "shape", [None, "star", "ellipse", "heart", "triangle", "hexagon"]
+)
 def test_crop_shape_save_and_reopen(editor, shape):  # noqa: F811
     value = image_project("Cropped", [("Photo", asset())])
     crop = {"left": 0, "top": 0, "right": 0, "bottom": 0}
@@ -24,7 +26,11 @@ def test_crop_shape_save_and_reopen(editor, shape):  # noqa: F811
 def test_invalid_crop_shape(shape):
     value = image_project("Cropped", [("Photo", asset())])
     value["objects"][0]["crop"] = {
-        "left": 0, "top": 0, "right": 0, "bottom": 0, "shape": shape
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "shape": shape,
     }
     with pytest.raises(ValueError, match="Invalid image crop shape"):
         artwork.validate_project(value)

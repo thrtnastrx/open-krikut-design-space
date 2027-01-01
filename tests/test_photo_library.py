@@ -53,7 +53,10 @@ def test_upload_deduplicate_search_rename_and_remove(editor):  # noqa: F811
 
     saved = image_project("Saved", [("Beach", uploaded)])
     assert request(editor, "/api/projects/save", {"project": saved})[0] == 200
-    assert request(editor, "/api/photos/rename", {"id": identifier, "name": "Summer"})[0] == 200
+    assert (
+        request(editor, "/api/photos/rename", {"id": identifier, "name": "Summer"})[0]
+        == 200
+    )
     assert browse(editor, query="summer")["total"] == 1
 
     assert request(editor, "/api/photos/remove", {"id": identifier})[0] == 200
@@ -64,7 +67,10 @@ def test_upload_deduplicate_search_rename_and_remove(editor):  # noqa: F811
     assert request(editor, "/api/photos/get", {"id": identifier})[0] == 400
 
     # Automatic migration must respect removal; an explicit upload restores it.
-    assert request(editor, "/api/photos/migrate", {"asset": uploaded, "name": "Beach"})[0] == 200
+    assert (
+        request(editor, "/api/photos/migrate", {"asset": uploaded, "name": "Beach"})[0]
+        == 200
+    )
     assert browse(editor)["total"] == 0
     assert request(editor, "/api/import", body)[0] == 200
     assert browse(editor)["total"] == 1
@@ -80,7 +86,12 @@ def test_migrate_saved_projects_templates_and_mac_drafts(editor):  # noqa: F811
     catalog = {**asset("yellow"), "attribution": {"source": "Catalog"}}
     third = image_project(
         "Third",
-        [("Draft photo", asset("blue")), ("Duplicate", asset("red")), ("QR", qr), ("Catalog", catalog)],
+        [
+            ("Draft photo", asset("blue")),
+            ("Duplicate", asset("red")),
+            ("QR", qr),
+            ("Catalog", catalog),
+        ],
     )
     files = {
         editor.project_path("First"): first,
@@ -98,7 +109,9 @@ def test_migrate_saved_projects_templates_and_mac_drafts(editor):  # noqa: F811
 
     result = browse(editor)
     assert {item["name"] for item in result["items"]} == {
-        "Saved photo", "Template photo", "Draft photo"
+        "Saved photo",
+        "Template photo",
+        "Draft photo",
     }
     assert result["warnings"]
     assert all(path.read_bytes() == content for path, content in before.items())
@@ -113,13 +126,25 @@ def test_deleting_project_keeps_its_photos(editor):  # noqa: F811
 
 
 def test_photo_library_rejects_invalid_and_unauthorized_requests(editor):  # noqa: F811
-    assert request(editor, "/api/photos/browse", {}, headers={"X-Crycut-Token": "wrong"})[0] == 403
+    assert (
+        request(editor, "/api/photos/browse", {}, headers={"X-Crycut-Token": "wrong"})[
+            0
+        ]
+        == 403
+    )
     assert request(editor, "/api/photos/remove", {"id": "../settings"})[0] == 400
-    assert request(editor, "/api/photos/migrate", {"asset": {"src": "bad"}, "name": "Bad"})[0] == 400
+    assert (
+        request(
+            editor, "/api/photos/migrate", {"asset": {"src": "bad"}, "name": "Bad"}
+        )[0]
+        == 400
+    )
     assert browse(editor)["total"] == 0
     svg = artwork.import_artwork(
         "shape.svg",
-        base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle r="4"/></svg>').decode(),
+        base64.b64encode(
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle r="4"/></svg>'
+        ).decode(),
     )
     identifier = photo_library.add(editor.storage, svg, "Shape")
     assert photo_library.get(editor.storage, identifier)["asset"]["kind"] == "svg"
@@ -143,7 +168,13 @@ def test_save_edited_photos_as_new_and_replace_library_copy(editor, tmp_path):  
         return request(
             editor,
             "/api/photos/save-edited",
-            {"mode": mode, "sourceId": source, "asset": item, "name": "Beach", "edit": edit},
+            {
+                "mode": mode,
+                "sourceId": source,
+                "asset": item,
+                "name": "Beach",
+                "edit": edit,
+            },
         )
 
     status, result = save("new", asset("green"))
@@ -169,7 +200,10 @@ def test_save_edited_photos_as_new_and_replace_library_copy(editor, tmp_path):  
 
     saved["name"] = "Saved again"
     assert request(editor, "/api/projects/save", {"project": saved})[0] == 200
-    assert request(editor, "/api/photos/migrate", {"asset": uploaded, "name": "Beach"})[0] == 200
+    assert (
+        request(editor, "/api/photos/migrate", {"asset": uploaded, "name": "Beach"})[0]
+        == 200
+    )
     assert {i["id"] for i in browse(editor)["items"]} == {result["id"], again["id"]}
     status, opened = request(editor, "/api/projects/open", {"name": "Saved"})
     assert status == 200
@@ -190,7 +224,9 @@ def test_edited_photo_setting_persists(editor):  # noqa: F811
     assert settings.load(editor.storage)["editedPhotos"] == "project"
     for mode in ("new", "replace", "project"):
         status, result = request(
-            editor, "/api/settings", {"action": "set", "settings": {"editedPhotos": mode}}
+            editor,
+            "/api/settings",
+            {"action": "set", "settings": {"editedPhotos": mode}},
         )
         assert status == 200, result
         assert settings.load(editor.storage)["editedPhotos"] == mode

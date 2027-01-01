@@ -16,9 +16,7 @@ def test_keep_drafts_setting_preserves_existing_settings(tmp_path: Path) -> None
     assert initial["keepDraftsOnQuit"] is False
     assert initial["snapToGrid"] is True
 
-    settings.update(
-        tmp_path, {"action": "set", "settings": {"keepDraftsOnQuit": True}}
-    )
+    settings.update(tmp_path, {"action": "set", "settings": {"keepDraftsOnQuit": True}})
     persisted = settings.load(tmp_path)
     assert persisted["keepDraftsOnQuit"] is True
     assert persisted["snapToGrid"] is True

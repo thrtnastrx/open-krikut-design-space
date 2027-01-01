@@ -55,7 +55,12 @@ def validate_design(
         ):
             raise ValueError("The crop must leave part of the image visible")
         if "shape" in crop and crop["shape"] not in (
-            "rectangle", "star", "ellipse", "heart", "triangle", "hexagon"
+            "rectangle",
+            "star",
+            "ellipse",
+            "heart",
+            "triangle",
+            "hexagon",
         ):
             raise ValueError("Invalid image crop shape")
     if "warp" in obj:

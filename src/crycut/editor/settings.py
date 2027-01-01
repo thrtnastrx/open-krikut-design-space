@@ -191,7 +191,13 @@ register_setting("keepDraftsOnQuit", False, _boolean)
 
 def _theme(value: Any) -> str:
     if not isinstance(value, str) or value not in (
-        "default", "dark", "blue", "purple", "rose", "warm", "midnight"
+        "default",
+        "dark",
+        "blue",
+        "purple",
+        "rose",
+        "warm",
+        "midnight",
     ):
         raise ValueError("Choose an available theme.")
     return value

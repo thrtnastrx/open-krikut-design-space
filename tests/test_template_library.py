@@ -47,7 +47,10 @@ def test_bundled_templates_are_valid_and_fit_sheet():
                 if obj["type"] == "image":
                     asset = result["assets"][obj["asset"]]
                     used[obj["asset"]] = asset
-                    assert asset["attribution"]["license"] == collections[t["collection"]]["license"]
+                    assert (
+                        asset["attribution"]["license"]
+                        == collections[t["collection"]]["license"]
+                    )
             value = project()
             value.update(objects=objects, assets=used)
             artwork.validate_project(value)
@@ -79,9 +82,12 @@ def test_template_library_api_preserves_saved_templates(editor):  # noqa: F811
 
     for ids in ([], "bad", [1], ["missing"], ["x"] * 61):
         assert request(editor, "/api/templates/library/get", {"ids": ids})[0] == 400
-    assert request(
-        editor, "/api/templates/library", headers={"X-Crycut-Token": "wrong"}
-    )[0] == 403
+    assert (
+        request(editor, "/api/templates/library", headers={"X-Crycut-Token": "wrong"})[
+            0
+        ]
+        == 403
+    )
 
     status, licenses = request(editor, "/api/templates/library/licenses")
     assert status == 200
@@ -95,13 +101,19 @@ def test_template_library_api_preserves_saved_templates(editor):  # noqa: F811
     assert request(editor, "/api/templates")[1]["templates"] == [
         {"name": saved["name"], "objects": len(saved["objects"])}
     ]
-    assert request(editor, "/api/templates/open", {"name": saved["name"]})[1]["project"] == saved
+    assert (
+        request(editor, "/api/templates/open", {"name": saved["name"]})[1]["project"]
+        == saved
+    )
 
 
 def test_template_library_is_packaged():
     root = Path(__file__).resolve().parents[1]
     config = tomllib.loads((root / "pyproject.toml").read_text())
-    assert "editor/template_data/*" in config["tool"]["setuptools"]["package-data"]["crycut"]
+    assert (
+        "editor/template_data/*"
+        in config["tool"]["setuptools"]["package-data"]["crycut"]
+    )
     data = root / "src" / "crycut" / "editor" / "template_data"
     assert (data / "catalog.json.gz").is_file()
     assert "MIT License" in (data / "LICENSES.txt").read_text()

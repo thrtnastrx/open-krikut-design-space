@@ -80,7 +80,9 @@ def _entries(directory: Path) -> tuple[list[JsonObject], list[str]]:
                 raise ValueError("Invalid metadata")
             entries.append(value)
         except (OSError, ValueError):
-            warnings.append("Some library images could not be read. Their files were left unchanged.")
+            warnings.append(
+                "Some library images could not be read. Their files were left unchanged."
+            )
     return entries, sorted(set(warnings))
 
 
@@ -102,7 +104,9 @@ def _store(
     if metadata_path.exists():
         existing = _read_json(metadata_path)
         if not isinstance(existing, dict):
-            raise ValueError("Could not read an existing library image. Its files were left unchanged.")
+            raise ValueError(
+                "Could not read an existing library image. Its files were left unchanged."
+            )
         if not existing.get("removed") or not explicit:
             return identifier
 
@@ -203,7 +207,9 @@ def _migrate_project(directory: Path, project: Any, warnings: list[str]) -> None
         except OSError:
             raise
         except (ValueError, TypeError):
-            warnings.append(f"Could not add “{name}” from an existing project to My photos.")
+            warnings.append(
+                f"Could not add “{name}” from an existing project to My photos."
+            )
 
 
 def _migrate_file(directory: Path, path: Path, warnings: list[str]) -> None:
@@ -257,7 +263,9 @@ def _scan(storage: Path, directory: Path) -> list[str]:
         except FileNotFoundError:
             continue
         except ValueError:
-            warnings.append("Could not read some saved projects or drafts. Those files were left unchanged.")
+            warnings.append(
+                "Could not read some saved projects or drafts. Those files were left unchanged."
+            )
     if current != index:
         _write_json(index_path, current)
     return sorted(set(warnings))
@@ -296,14 +304,21 @@ def browse(storage: Path, body: JsonObject) -> JsonObject:
                 for term in terms
             )
         ]
-        items.sort(key=lambda entry: (-float(entry.get("added", 0)), str(entry.get("name", ""))))
+        items.sort(
+            key=lambda entry: (
+                -float(entry.get("added", 0)),
+                str(entry.get("name", "")),
+            )
+        )
         pages = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
         page = min(page, pages - 1)
         result = []
         for entry in items[page * PAGE_SIZE : (page + 1) * PAGE_SIZE]:
             item = dict(entry)
             try:
-                item["thumbnail"] = (directory / f"{entry['id']}.thumb").read_text(encoding="ascii")
+                item["thumbnail"] = (directory / f"{entry['id']}.thumb").read_text(
+                    encoding="ascii"
+                )
             except (OSError, UnicodeError):
                 item["thumbnail"] = ""
             result.append(item)
@@ -357,7 +372,9 @@ def _library_entry(directory: Path, identifier: str) -> JsonObject | None:
         return None
     value = _read_json(path)
     if not isinstance(value, dict):
-        raise ValueError("Could not read an existing library image. Its files were left unchanged.")
+        raise ValueError(
+            "Could not read an existing library image. Its files were left unchanged."
+        )
     return value
 
 
@@ -397,7 +414,9 @@ def save_edited(storage: Path, body: JsonObject) -> JsonObject:
         while entry is not None and entry.get("removed") and entry.get("replacedBy"):
             current = _id(entry["replacedBy"])
             if current in seen:
-                raise ValueError("Could not find the original image in My photos. Save the edit as a new image.")
+                raise ValueError(
+                    "Could not find the original image in My photos. Save the edit as a new image."
+                )
             seen.add(current)
             entry = _library_entry(directory, current)
 
@@ -407,12 +426,24 @@ def save_edited(storage: Path, body: JsonObject) -> JsonObject:
             rendered["attribution"] = entry["attribution"]
 
         if mode == "new":
-            suffix = " (background removed)" if body.get("edit") == "background" else " (cropped)"
+            suffix = (
+                " (background removed)"
+                if body.get("edit") == "background"
+                else " (cropped)"
+            )
             if body.get("edit") == "edited":
                 suffix = " (edited)"
-            name = base_name if base_name.endswith(suffix) else base_name[: 120 - len(suffix)] + suffix
+            name = (
+                base_name
+                if base_name.endswith(suffix)
+                else base_name[: 120 - len(suffix)] + suffix
+            )
             identifier = _store(directory, rendered, name, explicit=True)
-            return {"id": identifier, "mode": "new", "name": _read_json(directory / f"{identifier}.json")["name"]}
+            return {
+                "id": identifier,
+                "mode": "new",
+                "name": _read_json(directory / f"{identifier}.json")["name"],
+            }
 
         if entry is not None and not active:
             raise ValueError(
@@ -420,7 +451,11 @@ def save_edited(storage: Path, body: JsonObject) -> JsonObject:
             )
         if not active or entry is None:
             identifier = _store(directory, rendered, base_name, explicit=True)
-            return {"id": identifier, "mode": "new", "name": _read_json(directory / f"{identifier}.json")["name"]}
+            return {
+                "id": identifier,
+                "mode": "new",
+                "name": _read_json(directory / f"{identifier}.json")["name"],
+            }
         if current == edited_id:
             return {"id": current, "mode": "replace", "name": base_name}
 
