@@ -295,7 +295,10 @@ entries. The observed media settings are:
 | Cut format | 18, PLT text |
 
 Each nested entry includes its document name, file path, byte length, and those
-media settings. The printer returns a job ID before file upload begins.
+media settings. Design Space accepts a print or cut file only when its byte
+length is greater than 0 and at most 1,048,576. A larger JPEG is rejected at
+combo-job creation with error `8008` and no job ID. The printer returns a job ID
+before file upload begins.
 Open Krikut Design Space passes the requested copy count to both nested entries and uploads the
 files once.
 
@@ -373,7 +376,9 @@ Power-off notifications are not implemented or relied upon.
 ## Error codes
 
 Error `-8012` was observed when uploading file data with an incorrect payload
-type. The client reports other printer errors as received.
+type. Error `8008` was returned when combo-job creation named a JPEG larger than
+the 1,048,576-byte file-size limit; the printer stayed idle and assigned no job
+ID. The client reports other printer errors as received.
 
 ## PLT cutter commands
 

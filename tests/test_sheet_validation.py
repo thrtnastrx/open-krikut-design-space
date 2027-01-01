@@ -3,13 +3,20 @@
 import hashlib
 import io
 import json
+import os
 import shutil
 
 import pytest
 from PIL import Image
 
 from crycut.paths import ROOT
-from crycut.sheets import CHUNK_BYTES, PrintSheet, StaleDesignError, list_exports
+from crycut.sheets import (
+    CHUNK_BYTES,
+    MAX_FILE_BYTES,
+    PrintSheet,
+    StaleDesignError,
+    list_exports,
+)
 
 
 @pytest.fixture
@@ -105,6 +112,21 @@ def test_invalid_assigned_id_cannot_be_encoded_in_upload(job_id):
     sheet = PrintSheet(b"image", b"cut", 1, "sheet")
     with pytest.raises(ValueError, match="printer-assigned job ID"):
         next(sheet.upload_frames(b"0123456789ABCDEF", job_id))
+
+
+def test_oversized_print_jpeg_is_rejected_before_combo_job(exported_project):
+    image = io.BytesIO()
+    noise = Image.frombytes("RGB", (1200, 2100), os.urandom(1200 * 2100 * 3))
+    noise.save(image, format="JPEG", quality=95, subsampling=0)
+    content = image.getvalue()
+    assert len(content) > MAX_FILE_BYTES
+    (exported_project / "sheet-print.jpg").write_bytes(content)
+    manifest_path = exported_project / "export.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files"]["sheet-print.jpg"] = hashlib.sha256(content).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="1048576-byte file-size limit"):
+        PrintSheet.load(exported_project)
 
 
 def test_upload_rejects_more_fragments_than_wire_header_can_represent():

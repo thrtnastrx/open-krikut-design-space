@@ -4,6 +4,12 @@ Open Krikut Design Space follows [Semantic Versioning](https://semver.org/).
 Major versions contain incompatible changes, minor versions add features,
 and patch versions contain fixes. Each distinct change gets its own version.
 
+## [0.22.7] - 2026-12-31
+
+### Fixed
+
+- Keep print JPEGs within the printer 1 MiB file-size limit so combo-job is not rejected with error 8008.
+
 ## [0.22.6] - 2026-12-29
 
 ### Fixed

@@ -1,6 +1,7 @@
 """Generate and install a project's print image, cut paths, and preview."""
 
 import hashlib
+import io
 import json
 import math
 import tempfile
@@ -26,6 +27,35 @@ from .rendering import (
     render_svg,
     tag,
 )
+from .sheets import MAX_FILE_BYTES
+
+
+def _jpeg_bytes(image: Image.Image, *, quality: int, subsampling: int) -> bytes:
+    """Encode one JPEG candidate in memory."""
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=quality, subsampling=subsampling)
+    return buffer.getvalue()
+
+
+def encode_print_jpeg(image: Image.Image) -> bytes:
+    """Return a print JPEG that fits the printer's 1 MiB file-size limit."""
+    preferred = _jpeg_bytes(image, quality=95, subsampling=0)
+    if len(preferred) <= MAX_FILE_BYTES:
+        return preferred
+    for subsampling in (0, 2):
+        low, high = 40, 94
+        best: bytes | None = None
+        while low <= high:
+            quality = (low + high) // 2
+            candidate = _jpeg_bytes(image, quality=quality, subsampling=subsampling)
+            if len(candidate) <= MAX_FILE_BYTES:
+                best = candidate
+                low = quality + 1
+            else:
+                high = quality - 1
+        if best is not None:
+            return best
+    raise ValueError("Print JPEG exceeds the printer 1048576-byte file-size limit")
 
 
 def export(
@@ -131,7 +161,7 @@ def export(
                 image = png.convert("RGB")
         if image.size != (1200, 2100):
             raise ValueError("Renderer produced unexpected image dimensions")
-        image.save(tmp / "sheet-print.jpg", quality=95, subsampling=0)
+        (tmp / "sheet-print.jpg").write_bytes(encode_print_jpeg(image))
         overlay = image.copy()
         draw = ImageDraw.Draw(overlay)
         for path in paths:

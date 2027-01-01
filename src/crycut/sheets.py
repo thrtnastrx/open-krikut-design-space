@@ -20,6 +20,8 @@ from .timing import estimate
 
 CHUNK_BYTES = 892
 MAX_COPIES = 36
+# Design Space rejects combo-job files larger than this default maxPayloadSize.
+MAX_FILE_BYTES = 1_048_576
 
 
 class StaleDesignError(ValueError):
@@ -67,6 +69,15 @@ class PrintSheet:
                 raise ValueError("Expected a 1200 x 2100 JPEG")
             decoded.load()
         paths = read_paths(cut, expected)
+        if len(image) > MAX_FILE_BYTES:
+            raise ValueError(
+                "sheet-print.jpg exceeds the printer 1048576-byte file-size limit; "
+                "export a fresh bundle"
+            )
+        if len(cut) > MAX_FILE_BYTES:
+            raise ValueError(
+                "sheet-cut.plt exceeds the printer 1048576-byte file-size limit"
+            )
         if len(image) + len(cut) > CHUNK_BYTES * 65535:
             raise ValueError("Job exceeds protocol fragment limit")
         return cls(image, cut, len(paths), directory.name)

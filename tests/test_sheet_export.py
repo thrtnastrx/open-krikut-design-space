@@ -1,6 +1,8 @@
 """Offline export checks against measured placement and invalid geometry."""
 
+import io
 import json
+import os
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,10 +15,11 @@ from crycut.geometry import rectangle_path, trace_alpha
 from crycut.plt import read_paths
 
 ROOT = Path(__file__).resolve().parents[1]
-from crycut.exporter import export
+from crycut.exporter import encode_print_jpeg, export
 from crycut.placement import pixel_path
 from crycut.plt import make_paths_plt
 from crycut.rendering import load_design, tag
+from crycut.sheets import MAX_FILE_BYTES
 
 PROFILE = json.loads((ROOT / "config/profiles/stickerpix-v2.json").read_text())
 EXAMPLE = ROOT / "projects/wordmarks/design.svg"
@@ -109,6 +112,8 @@ class SheetExportTests(unittest.TestCase):
                 contour_vertices((out / "sheet-cut.plt").read_bytes()),
                 REFERENCE_VERTICES,
             )
+            jpeg = (out / "sheet-print.jpg").read_bytes()
+            self.assertLessEqual(len(jpeg), MAX_FILE_BYTES)
             with Image.open(out / "sheet-print.jpg") as generated:
                 self.assertEqual(generated.size, (1200, 2100))
                 actual = green_mask(generated)
@@ -188,6 +193,31 @@ class SheetExportTests(unittest.TestCase):
                             self.assertLessEqual(
                                 max(abs(a - b) for a, b in zip(actual, expected)), 15
                             )
+
+    def test_photo_sheet_jpeg_fits_printer_file_size_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            noise = Image.frombytes("RGBA", (384, 680), os.urandom(384 * 680 * 4))
+            alpha = noise.getchannel("A").point(lambda value: 255 if value > 40 else 0)
+            noise.putalpha(alpha)
+            noise.save(tmp / "design.png")
+            out = tmp / "out"
+            export(tmp / "design.png", out, PROFILE, "#ffffff")
+            jpeg = (out / "sheet-print.jpg").read_bytes()
+            self.assertLessEqual(len(jpeg), MAX_FILE_BYTES)
+            with Image.open(out / "sheet-print.jpg") as image:
+                self.assertEqual(image.size, (1200, 2100))
+
+    def test_large_print_jpeg_is_recompressed_under_limit(self):
+        photo = Image.frombytes("RGB", (1200, 2100), os.urandom(1200 * 2100 * 3))
+        raw = io.BytesIO()
+        photo.save(raw, format="JPEG", quality=95, subsampling=0)
+        self.assertGreater(len(raw.getvalue()), MAX_FILE_BYTES)
+        oversized = encode_print_jpeg(photo)
+        self.assertLessEqual(len(oversized), MAX_FILE_BYTES)
+        with Image.open(io.BytesIO(oversized)) as image:
+            self.assertEqual(image.size, (1200, 2100))
+            self.assertEqual(image.format, "JPEG")
 
 
 class AlphaOutlineTests(unittest.TestCase):
