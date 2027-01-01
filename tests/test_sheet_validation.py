@@ -129,6 +129,35 @@ def test_oversized_print_jpeg_is_rejected_before_combo_job(exported_project):
         PrintSheet.load(exported_project)
 
 
+def test_oversized_cut_plt_is_rejected_before_combo_job(exported_project):
+    profile = json.loads((ROOT / "config/profiles/stickerpix-v2.json").read_text())
+    path = exported_project / "sheet-cut.plt"
+    original = path.read_text()
+    header = profile["plt_header"]
+    trailer = profile["plt_trailer"]
+    body = original[len(header) : -len(trailer)].strip()
+    repeated = body
+    while len((header + " " + repeated + trailer).encode("ascii")) <= MAX_FILE_BYTES:
+        repeated = f"{repeated} {body}"
+    content = (header + " " + repeated + trailer).encode("ascii")
+    assert len(content) > MAX_FILE_BYTES
+    path.write_bytes(content)
+    manifest_path = exported_project / "export.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files"][path.name] = hashlib.sha256(content).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="1048576-byte file-size limit"):
+        PrintSheet.load(exported_project)
+
+
+def test_export_pair_over_fragment_limit_is_rejected_before_combo_job(
+    exported_project, monkeypatch
+):
+    monkeypatch.setattr("crycut.sheets.CHUNK_BYTES", 1)
+    with pytest.raises(ValueError, match="protocol fragment limit"):
+        PrintSheet.load(exported_project)
+
+
 def test_upload_rejects_more_fragments_than_wire_header_can_represent():
     sheet = PrintSheet(b"x" * (CHUNK_BYTES * 65535 + 1), b"", 1, "too-large")
     assert sheet.fragment_count == 65536

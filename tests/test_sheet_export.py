@@ -219,6 +219,14 @@ class SheetExportTests(unittest.TestCase):
             self.assertEqual(image.size, (1200, 2100))
             self.assertEqual(image.format, "JPEG")
 
+    def test_print_jpeg_still_over_limit_is_rejected(self):
+        photo = Image.frombytes("RGB", (1600, 2800), os.urandom(1600 * 2800 * 3))
+        lowest = io.BytesIO()
+        photo.save(lowest, format="JPEG", quality=40, subsampling=2)
+        self.assertGreater(len(lowest.getvalue()), MAX_FILE_BYTES)
+        with self.assertRaisesRegex(ValueError, "1048576-byte file-size limit"):
+            encode_print_jpeg(photo)
+
 
 class AlphaOutlineTests(unittest.TestCase):
     def canvas(self):
